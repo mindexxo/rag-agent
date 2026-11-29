@@ -1,10 +1,10 @@
-# ICCS 앱 서버 배포용 KMS(API + 워커). 절차·사전 준비는 deploy/README.md.
+# KMS 배포용 compose — ICCS 앱 서버(API)와 워커 전용 서버(워커)가 같은 파일을 쓴다. 절차·사전 준비는 deploy/README.md.
 #
 # 서버 디렉터리(/app/isac-cc-application/backend/kms)에 이 파일과 함께 두 파일이 있어야 한다:
 #   .env     — compose 치환값(KMS_IMAGE·KMS_API_PORT). deploy-docker.sh가 쓴다.
 #   kms.env  — 앱 설정(DB·Redis·OpenSearch·모델 키). 사람이 둔다. 틀은 deploy/kms.env.example.
 #
-# 워커는 프로필로 분리돼 기본 기동에서 빠진다 — 워커를 맡은 서버 한 대에서만 `--profile worker`로 띄운다.
+# 워커는 프로필로 분리돼 기본 기동에서 빠진다 — 워커 전용 서버에서만 `--profile worker`로 띄운다.
 
 x-kms-common: &kms-common
   image: ${KMS_IMAGE:?KMS_IMAGE가 필요합니다}

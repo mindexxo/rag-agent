@@ -88,6 +88,7 @@
 | INV-57 | 대화 검색은 한 대화에 여러 메시지가 걸려도 1건이고, 첨부 본문은 검색하지 않는다 | `rag/turn/conversation_search.py` | `tests/test_conversation_search.py::test_한_대화에_여러_매칭이어도_total은_1` · `tests/test_conversation_search.py::test_첨부_본문은_검색되지_않는다` | |
 | INV-58 | 동시성 기본값은 config와 schema.sql DEFAULT가 같다 | `config.py` | `tests/test_docs_freshness.py::TestInternalNumberInvariants::test_동시성_기본값이_config와_schema에서_일치한다` | |
 | INV-59 | FAQ 수정 뒤 옛 내용 기반 답변을 다시 적재하지 않는다(faq_versions 낙관적 검증) | `rag/turn/cache.py` | `tests/test_integration_cache.py::test_생성_중_FAQ_수정되면_캐시_저장_스킵` · `tests/test_integration_cache.py::test_FAQ_변경_없으면_스냅샷_검증_통과_저장` | |
+| INV-93 | 테넌트 답변 설정(domain_hint)이 바뀌면 그 테넌트 캐시를 같은 트랜잭션에서 비우고, 다른 테넌트 캐시는 건드리지 않는다 | `rag/tenant_settings.py` | `tests/test_integration_tenant_settings.py::test_힌트가_바뀌면_그_테넌트_캐시만_지운다` · `tests/test_integration_tenant_settings.py::test_처음_설정해도_기본값으로_만든_캐시를_지운다` | 캐시 키에 힌트가 없어 자가치유되지 않는다. DB를 직접 고치면 지워지지 않는다 — 값은 `PUT /kms/settings`로만 바꾼다(`schema.sql` 주석) |
 
 ## 코드 규약
 

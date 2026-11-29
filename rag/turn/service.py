@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from config import settings
+from rag import tenant_settings
 from rag.clients import shared_aux_llm, shared_llm
 from rag.llm import LlmUsage
 from rag.models import Attachment, Conversation, Message, TurnStatus
@@ -141,7 +142,6 @@ class RagService:
         query: str,
         conversation_id: int | None = None,
         attachments: list[QueryAttachment] | None = None,
-        domain_hint: str | None = None,
     ) -> PreparedRag:
         """한 턴의 컨텍스트를 확정한다 — 라우팅·검색어·근거·캐시히트.
 
@@ -165,7 +165,7 @@ class RagService:
                 messages,
                 resolved.attachments,
                 resolved.new_attachments,
-                domain_hint,
+                await tenant_settings.domain_hint_for(self.session, self.tenant_id),
             )
             return await self._route(ctx)
         except Exception:

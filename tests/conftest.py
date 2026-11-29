@@ -346,6 +346,7 @@ async def purge_tenant(t: str) -> None:
         Message,
         SearchIndexOutbox,
         TenantQuota,
+        TenantSetting,
     )
 
     async with AsyncSessionLocal() as session:
@@ -360,6 +361,7 @@ async def purge_tenant(t: str) -> None:
             Document,
             Folder,
             TenantQuota,
+            TenantSetting,
             SearchIndexOutbox,
         ):
             await session.execute(delete(model).where(model.tenant_id == t))

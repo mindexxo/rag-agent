@@ -15,7 +15,7 @@ from rag.models import Conversation, Message, TenantQuota
 from rag.turn.prompt_texts import SMALLTALK_ANSWER
 from rag.turn.service import RagService
 from rag.turn.turn_state import sweep_stale_generating
-from schemas.kms import ATTACHMENT_FILENAME_MAX, DOMAIN_HINT_MAX
+from schemas.kms import ATTACHMENT_FILENAME_MAX
 from tests.conftest import register_faq, sse_answer, sse_done, sse_events, sse_meta
 from tests.polling import wait_inflight
 
@@ -102,20 +102,6 @@ async def test_첨부_파일명_상한_경계(client, tenant_id, fake_llm, pass_
     res = await client.post('/kms/query', json=too_long)
     assert res.status_code == 422
     assert ('body', 'attachments', 0, 'filename') in [tuple(e['loc']) for e in res.json()['detail']]
-
-
-@pytest.mark.asyncio
-async def test_domain_hint_길이_경계(client, tenant_id, fake_llm, pass_gate):
-    """QRY-25 — 200자 통과, 201자 422. 프롬프트 주입은 기존 테스트가 고정."""
-    await register_faq(client)
-    assert (
-        await client.post('/kms/query', json={'query': '환불 기간 알려줘', 'domain_hint': 'ㄱ' * DOMAIN_HINT_MAX})
-    ).status_code == 200
-    res = await client.post(
-        '/kms/query', json={'query': '환불 기간 알려줘', 'domain_hint': 'ㄱ' * (DOMAIN_HINT_MAX + 1)}
-    )
-    assert res.status_code == 422
-    assert ('body', 'domain_hint') in [tuple(e['loc']) for e in res.json()['detail']]
 
 
 @pytest.mark.asyncio

@@ -51,9 +51,7 @@ def _prepare_error(exc: Exception) -> HTTPException | None:
 async def _prepare_turn(service: RagService, request: KmsQueryRequest, turn: otel.TurnSpan) -> PreparedRag:
     """prepare()를 부르고 실패를 HTTP 오류로 바꾼다. 이 시점엔 질문이 저장돼 있고 안전망이 자리표시를 failed로 닫은 뒤다."""
     try:
-        return await service.prepare(
-            request.query, request.conversation_id, request.attachments, domain_hint=request.domain_hint
-        )
+        return await service.prepare(request.query, request.conversation_id, request.attachments)
     except Exception as exc:
         http_error = _prepare_error(exc)
         if http_error is None:

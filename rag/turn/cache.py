@@ -7,6 +7,7 @@
 - 문서 재업로드/삭제/비활성: 조회 시 doc집합 비교가 자가치유. invalidate_source는 죽은 row 청소용.
 - FAQ 수정: faq_id가 불변이라 자가치유 불가 → 명시 무효화 + save_answer의 updated_at 낙관적 검증.
 - 모델 교체: 보호하지 않는다 — 교체 시 캐시를 일괄 비운다.
+- 테넌트 답변 설정(domain_hint) 변경: 키에 힌트가 없어 자가치유 불가 → 설정 API가 invalidate_tenant로 비운다.
 """
 
 import logging
@@ -267,6 +268,12 @@ async def sweep_stale(session: AsyncSession) -> int:
         )
     )
     return cast(CursorResult, result).rowcount  # DELETE 실행 결과는 CursorResult다
+
+
+async def invalidate_tenant(session: AsyncSession, tenant_id: str) -> int:
+    """테넌트의 캐시를 전부 지우고 건수를 반환한다 — 답변 설정(domain_hint)이 바뀔 때. 커밋은 호출자가 한다."""
+    result = await session.execute(delete(AnswerCacheRow).where(AnswerCacheRow.tenant_id == tenant_id))
+    return cast(CursorResult, result).rowcount
 
 
 async def invalidate_source(

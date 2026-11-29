@@ -262,6 +262,17 @@ CREATE TABLE IF NOT EXISTS tenant_quotas (
 -- UPDATE tenant_quotas SET concurrency_limit = 5 WHERE concurrency_limit = 10;
 -- UPDATE tenant_quotas SET user_concurrency  = 1 WHERE user_concurrency  = 10;
 
+-- ---------- 테넌트별 답변 설정 ----------
+-- KMS 동작·답변 방식을 테넌트별로 바꾸는 값만 둔다(사용량 제한은 tenant_quotas). 행이 없으면 기본값이다 —
+-- 테넌트를 추가할 때 KMS에서 할 일이 생기지 않게. 값은 PUT /kms/settings로만 바꾼다: 그 API가 힌트가
+-- 바뀔 때 테넌트의 answer_cache를 같은 트랜잭션에서 비운다. DB를 직접 고치면 캐시가 옛 힌트로 남는다.
+-- 기존 DB 반영: 아래 CREATE TABLE을 그대로 실행한다(신규 테이블, 데이터 이전 없음).
+CREATE TABLE IF NOT EXISTS tenant_settings (
+    tenant_id    TEXT        PRIMARY KEY,
+    domain_hint  TEXT,                               -- NULL = 기본값(DEFAULT_DOMAIN_HINT). 길이 상한(200)은 앱(schemas/kms.py DOMAIN_HINT_MAX)
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- ── #139 마이그레이션 — (구) chunks 테이블 제거 (아직 실행하지 않음) ─────────────
 -- 코드에는 chunks가 더 없다(모델·DDL 모두 삭제, 2026-09-13). 기존 DB에 남은 테이블·행·벡터·인덱스는
 -- 죽은 데이터다(실측 컬럼 3.4MB + HNSW 6.5MB, 868청크 기준 — 수십만 청크면 GB 단위). **순서를 지켜라** —

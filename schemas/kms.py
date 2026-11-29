@@ -78,7 +78,7 @@ class QueryAttachment(BaseModel):
         return normalize_filename(v) if isinstance(v, str) else v
 
 
-DOMAIN_HINT_MAX = 200  # 프롬프트 3곳에 매 요청 주입되므로 길이 제한 (클라이언트발 텍스트 상한)
+DOMAIN_HINT_MAX = 200  # 테넌트 지식 범위 설명 — 프롬프트 3곳에 매 요청 주입되므로 길이 제한
 
 
 class KmsQueryRequest(BaseModel):
@@ -91,11 +91,22 @@ class KmsQueryRequest(BaseModel):
     query: str = Field(min_length=1, max_length=4000)  # 공백 제거 후 1자 이상
     conversation_id: int | None = Field(default=None, gt=0)
     attachments: list[QueryAttachment] = Field(default=[], max_length=ATTACHMENT_MAX_ITEMS)
-    # [임시] 테넌트 지식 범위 설명 — 인텐트 분류·생성 프롬프트에 역할 안내로 주입.
-    # ICCS 연동 시 이 필드를 제거하고 서버 측 테넌트 정보 조회로 대체한다.
-    domain_hint: str | None = Field(default=None, max_length=DOMAIN_HINT_MAX)
 
     _strip = field_validator('query', mode='before')(strip_text)
+
+
+class TenantSettingsUpdateRequest(BaseModel):
+    """PUT /kms/settings 본문. 빈 값·null은 기본값으로 돌아간다."""
+
+    model_config = ConfigDict(extra='forbid')
+
+    domain_hint: str | None = Field(max_length=DOMAIN_HINT_MAX)
+
+
+class TenantSettingsResponse(BaseModel):
+    domain_hint: str  # 실제로 쓰이는 값 — 저장값이 없으면 기본값
+    is_default: bool
+    updated_at: KstDatetime | None = None  # 행이 없으면 None
 
 
 # 문서 설명(표 설명)의 길이 상한. FOLDER_DESC_MAX와 값이 같지만 근거가 다르다 —

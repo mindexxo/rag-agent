@@ -115,3 +115,4 @@
 |---|---|---|---|---|
 | INV-90 | 배포에서 API·워커는 같은 업로드 원본 경로(`BLOB_STORAGE_DIR`)를 같은 NAS 마운트 아래로 본다 — DB에 절대경로가 저장된다 | `deploy/docker-compose.yml` | `tests/test_deploy_config.py::test_INV90_API와_워커는_같은_업로드_원본_경로를_같은_NAS_마운트_아래로_본다` | 경로는 compose가 고정 — 서버 kms.env로 못 바꾸게 틀에서 뺐다(`test_운영_설정_틀의_키는_전부_config에_있는_이름이다`) |
 | INV-91 | 운영 이미지에는 개발계 설정(`.env.dev`)을 넣지 않는다 — 빠뜨린 운영 값이 개발계 주소로 채워지지 않게 | `.dockerignore` | `tests/test_deploy_config.py::test_INV91_운영_이미지에는_개발계_설정이_들어가지_않는다` |  |
+| INV-92 | `schema.sql`은 관리형 DB에서 관리자가 아닌 KMS 계정이 README 절차(`kms` 스키마 + `search_path`)로 적용할 수 있어야 하고, KMS 계정은 ICCS 테이블을 읽지 못한다 | `deploy/README.md` | `tests/test_schema_managed_db.py::test_INV92_README_절차로_관리자가_아닌_KMS_계정이_schema_sql을_kms_스키마에_적용한다` | README의 준비 SQL을 그대로 실행한다(문서와 절차가 어긋나면 깨진다). 전제: 관리형 DB가 `cdb_admin` 사용을 일반 계정에 연다 — 실제는 README 확인 쿼리로 본다 |

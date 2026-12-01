@@ -30,7 +30,7 @@ class PreparedRag:
     # knowledge=RAG, other=대화/메타/역할밖 제약 생성, blocked=입력 차단
     route: Literal["knowledge", "other", "blocked"] = "knowledge"
     attachments: list[Attachment] = field(default_factory=list)  # 컨텍스트 주입용 — 히스토리 저장분 + 이번 턴 신규 합본
-    domain_hint: str | None = None  # [임시] 테넌트 지식 범위 설명 — 생성 프롬프트 주입용, 저장 안 함
+    domain_hint: str | None = None  # 테넌트 지식 범위 설명(tenant_settings 저장값) — 생성 프롬프트 주입용
     assistant_message_id: int | None = (
         None  # 생성 경로: 자리표시 assistant 메시지 id (백그라운드 태스크가 UPDATE할 대상)
     )

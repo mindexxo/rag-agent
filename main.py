@@ -24,6 +24,7 @@ from routers.faq_categories import router as faq_category_router
 from routers.faqs import router as faq_router
 from routers.folders import router as folder_router
 from routers.kms import router as kms_router
+from routers.settings import router as settings_router
 from routers.stats import router as stats_router
 
 init_tracing()  # OTel(#7) — otel_endpoint 미설정이면 no-op
@@ -85,3 +86,4 @@ app.include_router(folder_router)
 app.include_router(faq_router)
 app.include_router(faq_category_router)
 app.include_router(stats_router)
+app.include_router(settings_router)

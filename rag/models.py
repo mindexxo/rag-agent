@@ -271,3 +271,13 @@ class TenantQuota(Base):
         default=1, server_default="1"
     )  # 사용자 동시 in-flight — config 기본값과 같게 유지
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class TenantSetting(Base):
+    """테넌트별 답변 설정. 행이 없으면 기본값이다(rag/tenant_settings.py가 읽기·쓰기의 정의점)."""
+
+    __tablename__ = "tenant_settings"
+
+    tenant_id: Mapped[str] = mapped_column(primary_key=True)
+    domain_hint: Mapped[str | None]  # None = DEFAULT_DOMAIN_HINT
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())

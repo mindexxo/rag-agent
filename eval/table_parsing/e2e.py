@@ -146,6 +146,9 @@ async def phase_ask(base: str, out: Path, manifest: list[dict], only: set[str] |
         answers = [json.loads(line) for line in open(out / 'answers.jsonl') if json.loads(line)['id'] not in only]
         (out / 'answers.jsonl').write_text(''.join(json.dumps(a, ensure_ascii=False) + '\n' for a in answers))
     async with httpx.AsyncClient(base_url=base, timeout=300) as client:
+        for tenant in sorted({tenant_of(m['path']) for m in manifest}):
+            res = await client.put('/kms/settings', json={'domain_hint': DOMAIN_HINT}, headers={'X-Tenant-Id': tenant})
+            res.raise_for_status()
         for m in manifest:
             if m.get('status') != 'ready' or (only and m['id'] not in only):
                 continue
@@ -153,7 +156,7 @@ async def phase_ask(base: str, out: Path, manifest: list[dict], only: set[str] |
                 t = time.time()
                 res = await client.post(
                     '/kms/query',
-                    json={'query': q.text, 'domain_hint': DOMAIN_HINT},
+                    json={'query': q.text},
                     headers={'X-Tenant-Id': tenant_of(m['path'])},
                 )
                 events = _sse(res.text) if res.status_code == 200 else []

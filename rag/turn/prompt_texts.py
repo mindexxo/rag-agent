@@ -30,7 +30,7 @@ CANCELLED_TURN_EMPTY = '(답변 없음)'  # 첫 토큰 전 취소(content='') �
 FAILED_TURN_EMPTY = '(오류로 답변하지 못함)'
 
 # 테넌트 지식 범위 설명(domain_hint) — 인텐트 분류·KNOWLEDGE 생성·OTHER 생성에 역할/범위 안내로만
-# 주입한다. 답변의 근거가 아니다. ICCS 연동 전까지는 요청 파라미터(KmsQueryRequest.domain_hint)로 받는다.
+# 주입한다. 답변의 근거가 아니다. 테넌트별 값은 tenant_settings에 있고, 없으면 이 기본값을 쓴다.
 DEFAULT_DOMAIN_HINT = '테넌트에 등록된 문서를 근거로 하는 상담 지식 전반'  # 도메인 중립 폴백
 
 # 출처 꼬리 마커의 정의점 — 답변 끝에 TAIL_EXAMPLE_MULTI 형태로 붙는다. 프롬프트가 f-string으로

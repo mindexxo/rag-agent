@@ -21,23 +21,20 @@ from rag.turn.prompt_texts import (
 from rag.turn.prompts import build_chat_prompt, build_condense_user_message
 from rag.turn.turn_state import HISTORY_ISOLATED
 
-# X-User-Id 미전송 시 created_by 저장과 소유 필터에 똑같이 쓰는 폴백.
-DEFAULT_USER = 'test-user'
-
 
 class ConversationNotFound(LookupError):
     """없거나 삭제됐거나 다른 소유자의 conversation_id — HTTP 경계가 404로 매핑하는 유일한 prepare 실패."""
 
 
-def owned_filter(tenant_id: str, user_id: str | None) -> ColumnElement[bool]:
+def owned_filter(tenant_id: str, user_id: str) -> ColumnElement[bool]:
     """대화 소유 판정 WHERE 표현식(tenant + created_by + 미삭제)의 정의점.
 
-    질의 경로와 rag/turn/history.py의 조회가 함께 쓴다. user_id=None은 DEFAULT_USER로 본다.
-    created_by가 NULL인 대화는 어느 사용자와도 맞지 않아 보이지 않는다. SQL 술어 전용이다.
+    질의 경로와 rag/turn/history.py의 조회가 함께 쓴다. 주인은 호출자가 준 id다.
+    SQL 술어 전용이다.
     """
     return (
         (Conversation.tenant_id == tenant_id)
-        & (Conversation.created_by == (user_id or DEFAULT_USER))
+        & (Conversation.created_by == user_id)
         & (Conversation.deleted_at.is_(None))
     )
 
@@ -46,12 +43,11 @@ async def ensure_conversation(
     session: AsyncSession,
     tenant_id: str,
     conversation_id: int | None,
-    user_id: str | None = None,
+    user_id: str,
 ) -> Conversation:
     """conversation_id=None이면 새 대화를 만들고, 있으면 소유·미삭제를 검증한다(아니면 ConversationNotFound)."""
     if conversation_id is None:
-        # 저장값 폴백은 owned_filter의 필터 폴백과 별개 책임이라 여기서 직접 계산한다.
-        conversation = Conversation(tenant_id=tenant_id, created_by=user_id or DEFAULT_USER)
+        conversation = Conversation(tenant_id=tenant_id, created_by=user_id)
         session.add(conversation)
         await session.flush()
         return conversation

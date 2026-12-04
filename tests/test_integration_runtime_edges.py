@@ -20,6 +20,7 @@ from rag.turn.turn_state import finalize_turn, sweep_stale_generating
 from tests.conftest import ingest, register_faq, sse_events, sse_meta
 from tests.helpers_documents import upload_xlsx
 from tests.polling import wait_inflight
+from tests.tenant_client import TEST_USER
 
 Q = '환불 기간 알려줘'
 
@@ -139,7 +140,7 @@ async def test_캐시_청소는_보존_기간을_넘긴_행만_지운다(tenant_
 async def test_finalize는_어휘_밖_상태를_거부하고_남의_테넌트_메시지는_무시한다(tenant_id, other_tenant_id):
     """TS-05."""
     async with AsyncSessionLocal() as s:
-        conv = Conversation(tenant_id=tenant_id, created_by='test-user')
+        conv = Conversation(tenant_id=tenant_id, created_by=TEST_USER)
         s.add(conv)
         await s.flush()
         msg = Message(tenant_id=tenant_id, conversation_id=conv.id, role='assistant', content='', status='generating')
@@ -280,16 +281,3 @@ async def test_CORS는_허용_origin에만_헤더를_준다(_loop_hygiene):
         bad = await bare.options('/kms/query', headers={'Origin': 'https://evil.example', **preflight})
     assert ok.status_code == 200 and ok.headers['access-control-allow-origin'] == allowed
     assert bad.status_code == 400 and 'access-control-allow-origin' not in bad.headers
-
-
-@pytest.mark.asyncio
-async def test_작성자_없는_대화는_누구에게도_보이지_않는다(client, tenant_id):
-    """ISO-18 — created_by NULL은 어느 사용자와도 맞지 않는다(헤더 없음=test-user 포함)."""
-    async with AsyncSessionLocal() as s:
-        conv = Conversation(tenant_id=tenant_id, created_by=None)
-        s.add(conv)
-        await s.commit()
-        cid = conv.id
-    for headers in ({}, {'X-User-Id': 'agent-a'}):
-        assert (await client.get('/kms/conversations', headers=headers)).json()['total'] == 0
-        assert (await client.get(f'/kms/conversations/{cid}/messages', headers=headers)).status_code == 404

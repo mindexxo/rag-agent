@@ -12,6 +12,7 @@ from sqlalchemy import select
 from database import AsyncSessionLocal
 from rag.models import Conversation, Message
 from tests.conftest import register_faq, sse_meta
+from tests.tenant_client import client_for
 
 USER_A = {'X-User-Id': 'agent-a'}
 USER_B = {'X-User-Id': 'agent-b'}
@@ -65,10 +66,8 @@ async def test_user_스코핑_남의_대화_안보임(client, tenant_id):
     await _seed(tenant_id, 2, created_by='agent-a')
     res_b = await client.get('/kms/conversations', headers=USER_B)
     assert res_b.json()['items'] == []  # B에겐 빈 목록
-    # 헤더 미전송 → test-user 폴백 스코프
-    await _seed(tenant_id, 1, created_by='test-user')
-    res_none = await client.get('/kms/conversations')
-    assert len(res_none.json()['items']) == 1
+    async with client_for(tenant_id, user=None) as anon:  # 헤더 미전송은 공용 사용자로 합치지 않고 거절한다
+        assert (await anon.get('/kms/conversations')).status_code == 422
 
 
 @pytest.mark.asyncio
@@ -114,7 +113,7 @@ async def test_제목변경(client, tenant_id):
 
 
 @pytest.mark.asyncio
-async def test_query_신규대화에_created_by_저장(client, tenant_id, fake_llm, pass_gate):
+async def test_query_신규대화에_created_by_저장(client, tenant_id, fake_llm, pass_gate, relaxed_quota):
     await register_faq(client)
     res = await client.post('/kms/query', headers=USER_A, json={'query': '환불 기간 알려줘'})
     assert res.status_code == 200

@@ -103,7 +103,7 @@ class TestSpanModel:
 
 @pytest.mark.asyncio
 async def test_한_턴의_보조_호출은_보조_클라이언트로_생성은_생성_클라이언트로(
-    client, tenant_id, pass_gate, fake_embed, monkeypatch
+    client, tenant_id, pass_gate, fake_embed, monkeypatch, relaxed_quota
 ):
     """분류·재작성·캐시 판정 세 곳 모두 보조 클라이언트를 타야 한다 — 한 곳만 빠져도 에러 없이 생성 모델로 돈다."""
     import rag.turn.service

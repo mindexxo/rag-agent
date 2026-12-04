@@ -51,7 +51,7 @@ COPY . .
 
 USER ccadmin
 
-EXPOSE 8000
+EXPOSE 19090
 
 # 기본 실행 = 웹 앱. 워커는 compose에서 command로 이 값을 덮어써서 띄운다.
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "19090"]

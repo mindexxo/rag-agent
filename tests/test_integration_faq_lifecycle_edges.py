@@ -15,6 +15,7 @@ from rag.turn.citation_labels import citation_tail
 from tests.conftest import faq_doc, ingest, register_faq, sse_events, sync_faq
 from tests.helpers_documents import MD, upload
 from tests.polling import wait_inflight
+from tests.tenant_client import TEST_USER
 
 
 async def _ops(faq_id: int) -> list[str]:
@@ -38,7 +39,7 @@ def _spy_invalidation(monkeypatch) -> list[int]:
 async def _seed_faq_citation(tenant: str, faq_id: int, label: str) -> int:
     """FAQ 하나를 인용한 done 턴 → conversation_id. 통계·이력이 읽는 컬럼만 채운다."""
     async with AsyncSessionLocal() as s:
-        conv = Conversation(tenant_id=tenant, created_by='test-user')
+        conv = Conversation(tenant_id=tenant, created_by=TEST_USER)
         s.add(conv)
         await s.flush()
         u = Message(tenant_id=tenant, conversation_id=conv.id, role='user', content='환불?')

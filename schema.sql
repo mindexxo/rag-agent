@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS conversations (
     id           BIGSERIAL PRIMARY KEY,
     tenant_id    TEXT         NOT NULL,
     title        TEXT,
-    created_by   TEXT,                       -- 생성 사용자 (#10부터 항상 저장 — X-User-Id 미전송 시 'test-user')
+    created_by   TEXT         NOT NULL,      -- 대화 주인 X-User-Id (헤더 필수)
     created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
     last_used_at TIMESTAMPTZ  NOT NULL DEFAULT now(),
     deleted_at   TIMESTAMPTZ                 -- 소프트 삭제 시각 (#10). NULL=활성 — 삭제 시각 자체가 감사 데이터
@@ -228,6 +228,7 @@ CREATE INDEX IF NOT EXISTS idx_msg_generating
 CREATE INDEX IF NOT EXISTS idx_msg_content_trgm
     ON messages USING gin (content gin_trgm_ops);
 -- 기존 DB 반영(#46): CREATE INDEX IF NOT EXISTS idx_msg_generating ON messages (created_at) WHERE status = 'generating';
+-- 기존 DB 반영(#409): ALTER TABLE conversations ALTER COLUMN created_by SET NOT NULL;  -- NULL 행이 있으면 실패한다(먼저 확인)
 -- 기존 DB 반영(#28): CREATE EXTENSION IF NOT EXISTS pg_trgm;
 --                   CREATE INDEX IF NOT EXISTS idx_conv_owner_last ON conversations (tenant_id, created_by, last_used_at DESC) WHERE deleted_at IS NULL;
 --                   CREATE INDEX IF NOT EXISTS idx_conv_title_trgm  ON conversations USING gin (title gin_trgm_ops);

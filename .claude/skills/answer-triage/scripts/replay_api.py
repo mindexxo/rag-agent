@@ -1,7 +1,7 @@
 """골드 문항을 실제 화면 흐름대로 REST(SSE)로 재생한다 — 문항마다 새 대화방, multi_turn은 같은 방에 이전 턴 먼저.
 
   PYTHONPATH=. python .claude/skills/answer-triage/scripts/replay_api.py --prefix <골드 id 접두> --user test-user \
-      --out eval/results/api_replay_<label>.jsonl [--gap 1.5] [--base http://localhost:8000]
+      --out eval/results/api_replay_<label>.jsonl [--gap 1.5] [--base http://localhost:19090]
 
 알아둘 것 (전부 실측):
 - 사용자당 동시 1(`user_concurrency_default`)이라 **순차로 보내도** 직전 스트림 done 직후면 429가 난다 — 슬롯 반환 지연.
@@ -20,7 +20,7 @@ def parse():
     p.add_argument("--prefix", required=True, help="골드 id 접두 (같은 배치 문항을 한꺼번에)")
     p.add_argument("--user", default="test-user"); p.add_argument("--tenant")
     p.add_argument("--out", required=True); p.add_argument("--gap", type=float, default=1.5)
-    p.add_argument("--base", default="http://localhost:8000")
+    p.add_argument("--base", default="http://localhost:19090")
     return p.parse_args()
 
 

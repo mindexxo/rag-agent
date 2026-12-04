@@ -3,7 +3,7 @@
 #   기본           — ICCS 앱 서버: API(kms-api)만 띄우고, 남아 있는 워커는 내린다
 #   --worker-only  — 워커 전용 서버: 워커(kms-worker)만 띄우고, 남아 있는 API는 내린다
 # 사용: KMS_DOCKER_REGISTRY=… KMS_SSH_USER=… KMS_SSH_PORT=… deploy/deploy-docker.sh <dev|prod> <서버> <버전> [--worker-only]
-# 선택: KMS_API_PORT(기본 8000)
+# 선택: KMS_API_PORT(기본 19090)
 set -euo pipefail
 
 if [ $# -lt 3 ] || [ $# -gt 4 ]; then
@@ -25,7 +25,7 @@ esac
 : "${KMS_DOCKER_REGISTRY:?KMS_DOCKER_REGISTRY가 필요합니다}"
 : "${KMS_SSH_USER:?KMS_SSH_USER가 필요합니다}"
 : "${KMS_SSH_PORT:?KMS_SSH_PORT가 필요합니다}"
-KMS_API_PORT=${KMS_API_PORT:-8000}
+KMS_API_PORT=${KMS_API_PORT:-19090}
 
 IMAGE="${KMS_DOCKER_REGISTRY}/isac-cc/cc-app-be-kms-service:${VERSION}-${ENVIRONMENT}"
 SERVER_DIRECTORY="/app/isac-cc-application/backend/kms"

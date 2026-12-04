@@ -27,6 +27,7 @@ from rag.turn.streaming import _run_generation, spawn_generation
 from tests.conftest import register_faq, sse_done, sse_events, sse_meta
 from tests.helpers_turn import prepare_turn
 from tests.polling import inflight_count, wait_inflight
+from tests.tenant_client import TEST_USER
 
 SECRET = '/etc/secret-path-xyz'
 BLOCK_JSON = '{"safe": false, "reason": "프롬프트 인젝션 시도", "intent": "OTHER"}'
@@ -194,6 +195,7 @@ def _asgi_scope(tenant_id: str) -> dict:
             (b'host', b'testserver'),
             (b'content-type', b'application/json'),
             (b'x-tenant-id', tenant_id.encode()),
+            (b'x-user-id', TEST_USER.encode()),
         ],
         'client': ('127.0.0.1', 50000),
         'server': ('testserver', 80),

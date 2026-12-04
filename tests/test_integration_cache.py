@@ -17,6 +17,7 @@ from rag.turn.prompt_texts import NO_EVIDENCE_ANSWER
 from rag.turn.service import RagService
 from schemas.kms import SourceCitation
 from tests.conftest import FakeLlm, fake_vector, register_faq
+from tests.tenant_client import TEST_USER
 
 
 @pytest.mark.asyncio
@@ -73,7 +74,7 @@ async def test_테넌트_간_캐시_격리(tenant_id, fake_embed):
 
 async def _prepared_with_conversation(session, tenant_id: str) -> PreparedRag:
     """save() 실행에 필요한 최소 컨텍스트 (대화 row + 정상 검색 상태)."""
-    conv = Conversation(tenant_id=tenant_id)
+    conv = Conversation(tenant_id=tenant_id, created_by=TEST_USER)
     session.add(conv)
     await session.flush()
     return PreparedRag(
@@ -270,7 +271,7 @@ async def test_벡터를_넘기면_임베딩을_다시_하지_않는다(tenant_i
 
 
 @pytest.mark.asyncio
-async def test_턴당_임베딩_왕복은_1회(client, tenant_id, fake_llm, pass_gate, fake_embed):
+async def test_턴당_임베딩_왕복은_1회(client, tenant_id, fake_llm, pass_gate, fake_embed, relaxed_quota):
     """한 턴의 질의 임베딩은 검색 1회뿐이다.
 
     HTTP 전체 턴으로 재는 이유: 실체가 retriever→service→cache 배선이라
@@ -351,7 +352,9 @@ async def test_FAQ_스냅샷_검증도_테넌트_격리(tenant_id, other_tenant_
 
 
 @pytest.mark.asyncio
-async def test_주입상한0이어도_신규첨부가_있으면_캐시를_우회한다(client, tenant_id, fake_llm, pass_gate, monkeypatch):
+async def test_주입상한0이어도_신규첨부가_있으면_캐시를_우회한다(
+    client, tenant_id, fake_llm, pass_gate, monkeypatch, relaxed_quota
+):
     """캐시 가드는 주입용·신규분 첨부를 **둘 다** 봐야 한다.
 
     max_attachments<=0이면 주입용(attachment_dicts)이 강제로 비므로, 신규분을 함께 보지 않으면

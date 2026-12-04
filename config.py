@@ -35,8 +35,7 @@ class Settings(BaseSettings):
     # 인프라 안전선이 전역 동시 약 24인데 앱엔 전역 상한이 없어(테넌트 수 × 테넌트 상한),
     # 테넌트 상한을 낮게 둔다.
     concurrency_limit_default: int = 5  # 테넌트 동시 in-flight 기본 (quota 행 없을 때)
-    # 1 = 멀티창으로 동시 두 질문 차단. **X-User-Id 헤더가 있을 때만 적용**된다 — FE가 헤더를 안 보내면
-    # 테넌트 상한만 걸린다.
+    # 1 = 멀티창으로 동시 두 질문 차단. 질의는 X-User-Id가 필수라 항상 적용된다.
     user_concurrency_default: int = 1  # 사용자(X-User-Id)별 동시 in-flight 기본
     inflight_max_seconds: int = 120  # in-flight 유령 판정 — 넘으면 카운트서 제거(강제종료 아님)
     sse_ping_interval_seconds: int = 15  # SSE 유휴 ping 주기 — 프록시 idle 종료 대비 (생성 경로만)

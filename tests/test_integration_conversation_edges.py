@@ -13,6 +13,7 @@ from rag import clients
 from rag.models import Conversation, Message
 from tests.conftest import register_faq, sse_events, sse_meta
 from tests.polling import wait_inflight
+from tests.tenant_client import TEST_USER
 
 NO_CONV = {'detail': '대화를 찾을 수 없습니다.'}
 NO_MSG = {'detail': '메시지를 찾을 수 없습니다.'}
@@ -23,7 +24,7 @@ async def _seed(
     tenant: str,
     *,
     status: str = 'done',
-    created_by: str = 'test-user',
+    created_by: str = TEST_USER,
     sources: list | None = None,
     cited_docs: list | None = None,
     attachments: list | None = None,

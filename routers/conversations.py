@@ -10,7 +10,7 @@ from database import get_session
 from rag import clients
 from rag.models import Message, TurnStatus
 from rag.turn import cancellation, history, stream_resume, streaming
-from routers.deps import get_tenant_id, get_user_id, sanitize_page
+from routers.deps import get_tenant_id, require_user_id, sanitize_page
 from routers.errors import conversation_http_errors
 from schemas.conversations import (
     CONVERSATION_SEARCH_MAX,
@@ -45,7 +45,7 @@ async def list_conversations(
     offset: int = 0,
     q: str | None = Query(None, max_length=CONVERSATION_SEARCH_MAX),
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> ConversationListResponse:
     """내 대화 목록 (최근 사용순, offset 페이지네이션 #10) + 제목·내용 검색 (#28).
@@ -77,7 +77,7 @@ async def list_conversations(
 async def get_conversation_messages(
     conversation_id: int,
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> list[ConversationMessage]:
     with conversation_http_errors():
@@ -104,7 +104,7 @@ async def set_message_feedback(
     message_id: int,
     body: MessageFeedbackUpdate,
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> MessageFeedbackState:
     """답변 피드백 👍/👎 + 사유 태그 저장 (#8) — 멱등 set, 토글/취소는 FE가 최종 상태를 보내는 방식.
@@ -124,7 +124,7 @@ async def set_message_feedback(
 async def cancel_generation(
     message_id: int,
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     """진행 중인 답변 생성을 중단한다 (#30) — 정지 버튼.
@@ -178,7 +178,7 @@ async def cancel_generation(
 async def resume_events(
     message_id: int,
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> StreamingResponse:
     """진행 중인 생성에 재접속해 스트림을 이어받는다 (#75) — 새로고침 복구용.
@@ -219,7 +219,7 @@ async def rename_conversation(
     conversation_id: int,
     body: ConversationTitleUpdate,
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> ConversationSummary:
     """제목 변경 (#10). 자동 제목은 title IS NULL일 때만 세팅되므로 이후 턴이 덮어쓰지 않는다."""
@@ -233,7 +233,7 @@ async def rename_conversation(
 async def delete_conversation(
     conversation_id: int,
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     """소프트 삭제 (#10) — deleted_at 마킹. 이력(메시지·첨부)은 감사 목적 보존.

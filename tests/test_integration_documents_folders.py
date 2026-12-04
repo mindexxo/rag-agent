@@ -14,6 +14,7 @@ from rag.models import Document, SearchIndexOutbox
 from rag.turn import cache
 from tests.conftest import ingest
 from tests.helpers_documents import MD, doc_data, get_doc, make_folder, upload
+from tests.tenant_client import client_for
 
 # ── 등록일시·등록자 ──────────────────────────────────────
 
@@ -46,10 +47,10 @@ async def test_목록은_등록일시_내림차순이고_등록자를_싣는다(
 
 @pytest.mark.asyncio
 async def test_등록자는_X_User_Id로_기록되고_미전송이면_null(client, tenant_id, fake_queue, blob_tmp):
-    """헤더가 없으면 NULL로 남긴다 — conversation의 'test-user' 폴백을 쓰지 않는다.
-    그 가짜 값이 문서 관리 화면의 등록자 칸에 그대로 뜨기 때문."""
+    """헤더가 없으면 NULL로 남긴다 — 문서는 대화와 달리 사용자 헤더가 필수가 아니다."""
     with_user = await upload(client, '가정책.md', MD, headers={'X-User-Id': 'agent-a'})
-    without = await upload(client, '나정책.md', MD)
+    async with client_for(tenant_id, user=None) as anon:
+        without = await upload(anon, '나정책.md', MD)
 
     assert with_user['uploaded_by'] == 'agent-a'
     assert without['uploaded_by'] is None
@@ -72,7 +73,8 @@ async def test_재업로드_등록자는_계승하지_않는다(client, tenant_i
 
     # 헤더 없이 올린 버전이 직전 등록자를 물려받지 않는지 — "계승하지 않는다"가 깨지는
     # 가장 흔한 형태(prev 폴백)를 직접 찍는다.
-    v3 = await upload(client, '환불정책.md', MD)
+    async with client_for(tenant_id, user=None) as anon:
+        v3 = await upload(anon, '환불정책.md', MD)
     assert v3['version'] == 3
     assert v3['uploaded_by'] is None
 
@@ -121,7 +123,8 @@ async def test_folder_id_미전송이면_직전_버전에서_계승(client, tena
     assert v2['folder_id'] == fid
     assert (await get_doc(v2['document_id'])).description == '표 설명'  # JSON 경로도 값이 산다
     # 파트 자체를 안 보내도 계승 (옛 방식 호출)
-    v3 = await upload(client, '환불정책.md', MD)
+    async with client_for(tenant_id, user=None) as anon:
+        v3 = await upload(anon, '환불정책.md', MD)
     assert v3['folder_id'] == fid
 
 

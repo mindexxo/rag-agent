@@ -113,7 +113,7 @@ async def test_OTHER_경로_스몰토크(client, tenant_id, fake_llm):
 
 
 @pytest.mark.asyncio
-async def test_캐시_히트는_즉시_경로_LLM_미호출(client, tenant_id, fake_llm, pass_gate):
+async def test_캐시_히트는_즉시_경로_LLM_미호출(client, tenant_id, fake_llm, pass_gate, relaxed_quota):
     await register_faq(client)
     first = await client.post('/kms/query', json={'query': '환불 기간 알려줘'})
     assert '테스트 답변입니다.' in sse_answer(first)

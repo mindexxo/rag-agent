@@ -196,10 +196,11 @@ async def test_등록자_변경자_시각(client, tenant_id):
     assert body['created_by'] == 'agent-kim' and body['updated_by'] == 'agent-lee'  # 켜고 끄기도 '손댄 것'
     assert body['updated_at'] >= f['updated_at']
 
-    res = await client.patch(f"/kms/faqs/{f['id']}", json={'answer': '7일'})  # 헤더 없음 → null로 덮는다
-    assert res.json()['updated_by'] is None and res.json()['created_by'] == 'agent-kim'
+    async with client_for(tenant_id, user=None) as anon:
+        res = await anon.patch(f"/kms/faqs/{f['id']}", json={'answer': '7일'})  # 헤더 없음 → null로 덮는다
+        assert res.json()['updated_by'] is None and res.json()['created_by'] == 'agent-kim'
 
-    g = await _faq(client, '배송은?')  # 헤더 없이 등록
+        g = await _faq(anon, '배송은?')  # 헤더 없이 등록
     assert g['created_by'] is None and g['updated_by'] is None
     assert {k for k in (await _items(client))[0]} >= {
         'category_id',

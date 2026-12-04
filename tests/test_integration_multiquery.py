@@ -25,7 +25,9 @@ def multi_query_off(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_멀티턴이면_condense_multi가_호출되고_응답_정상(client, tenant_id, fake_llm, pass_gate, multi_query_on):
+async def test_멀티턴이면_condense_multi가_호출되고_응답_정상(
+    client, tenant_id, fake_llm, pass_gate, multi_query_on, relaxed_quota
+):
     await register_faq(client)
     # 1턴 (단일턴 — 게이트에 의해 condense_multi 미호출이어야 함)
     res1 = await client.post('/kms/query', json={'query': '환불 기간 알려줘'})
@@ -43,7 +45,9 @@ async def test_멀티턴이면_condense_multi가_호출되고_응답_정상(clie
 
 
 @pytest.mark.asyncio
-async def test_플래그_off면_멀티턴도_기존_condense(client, tenant_id, fake_llm, pass_gate, multi_query_off):
+async def test_플래그_off면_멀티턴도_기존_condense(
+    client, tenant_id, fake_llm, pass_gate, multi_query_off, relaxed_quota
+):
     await register_faq(client)
     res1 = await client.post('/kms/query', json={'query': '환불 기간 알려줘'})
     conv_id = sse_meta(res1)['conversation_id']

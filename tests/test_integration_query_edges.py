@@ -18,6 +18,7 @@ from rag.turn.turn_state import sweep_stale_generating
 from schemas.kms import ATTACHMENT_FILENAME_MAX
 from tests.conftest import register_faq, sse_answer, sse_done, sse_events, sse_meta
 from tests.polling import wait_inflight
+from tests.tenant_client import TEST_USER
 
 RETRY_JSON = '{"safe": true, "intent": "RETRY"}'
 OTHER_JSON = '{"safe": true, "intent": "OTHER"}'
@@ -40,7 +41,7 @@ def _lenient_client(tenant: str) -> httpx.AsyncClient:
     return httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
         base_url='http://testserver',
-        headers={'X-Tenant-Id': tenant},
+        headers={'X-Tenant-Id': tenant, 'X-User-Id': TEST_USER},
     )
 
 
@@ -90,7 +91,7 @@ async def test_상한_길이_실문장_질의도_SSE_200(client, tenant_id, fake
 
 
 @pytest.mark.asyncio
-async def test_첨부_파일명_상한_경계(client, tenant_id, fake_llm, pass_gate):
+async def test_첨부_파일명_상한_경계(client, tenant_id, fake_llm, pass_gate, relaxed_quota):
     """QRY-18 — 255자는 통과, 256자는 422(body.attachments.0.filename). 개수·본문 상한은 기존 테스트가 고정."""
     await register_faq(client)
     stem = 'ㄱ' * (ATTACHMENT_FILENAME_MAX - 3)
@@ -105,7 +106,9 @@ async def test_첨부_파일명_상한_경계(client, tenant_id, fake_llm, pass_
 
 
 @pytest.mark.asyncio
-async def test_conversation_id_0과_음수는_422이고_삭제된_대화는_404(client, tenant_id, fake_llm, pass_gate):
+async def test_conversation_id_0과_음수는_422이고_삭제된_대화는_404(
+    client, tenant_id, fake_llm, pass_gate, relaxed_quota
+):
     """QRY-10 — 0·음수는 스키마(gt=0)에서, 삭제된 대화는 소유 검증에서 끝난다. 어느 쪽도 메시지 행을 남기지 않는다."""
     await register_faq(client)
     cid = sse_meta(await client.post('/kms/query', json={'query': '환불 기간 알려줘'}))['conversation_id']
@@ -123,25 +126,6 @@ async def test_conversation_id_0과_음수는_422이고_삭제된_대화는_404(
 
 
 # ── 사용자 헤더·동시 상한 ──
-
-
-@pytest.mark.asyncio
-async def test_사용자_헤더가_없으면_기본_사용자로_저장되고_사용자_상한은_안_건다(
-    client, tenant_id, fake_llm, pass_gate
-):
-    """QRY-03 — created_by='test-user'. 사용자 상한 1이어도 헤더 없는 요청 둘은 테넌트 상한(5)만 본다."""
-    await register_faq(client)
-    await _set_quota(tenant_id, tenant_limit=5, user_limit=1)
-    held = await _hold_slot(client, fake_llm, headers=None)
-    try:
-        fake_llm.pause_after_tokens = None  # 두 번째 요청은 멈추지 않는다
-        second = await client.post('/kms/query', json={'query': '환불 기간 알려줘'})
-        assert second.status_code == 200
-        cid = sse_meta(second)['conversation_id']
-        async with AsyncSessionLocal() as s:
-            assert (await s.get(Conversation, cid)).created_by == 'test-user'
-    finally:
-        await _release(fake_llm, held, tenant_id)
 
 
 @pytest.mark.asyncio
@@ -211,7 +195,9 @@ async def test_OTHER_생성_중_LLM이_죽으면_폴백_문구로_done(client, t
 
 
 @pytest.mark.asyncio
-async def test_RETRY_직전_실패는_그_질문으로_재실행하고_직전_차단은_OTHER(client, tenant_id, fake_llm, pass_gate):
+async def test_RETRY_직전_실패는_그_질문으로_재실행하고_직전_차단은_OTHER(
+    client, tenant_id, fake_llm, pass_gate, relaxed_quota
+):
     """QRY-33 — 취소·완료·이력 없음은 test_retry_dispatch가 고정. 여기서는 실패와 차단."""
     await register_faq(client)
     fake_llm.raise_after_tokens = 0

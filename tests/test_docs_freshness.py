@@ -19,7 +19,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 
 
 def _scan_files() -> list[Path]:
-    """문서 문장이 들어있는 파일 — 코드의 docstring·주석과 루트 마크다운."""
+    """문서 문장이 들어있는 파일 — 코드의 docstring·주석, 루트 마크다운, 작업 절차 문서·스킬."""
     files: list[Path] = []
     for pkg in (
         'rag',
@@ -35,6 +35,7 @@ def _scan_files() -> list[Path]:
         files += sorted((_ROOT / pkg).glob('*.py'))
     files += [_ROOT / n for n in ('config.py', 'main.py', 'database.py', 'schema.sql')]
     files += [_ROOT / n for n in ('AGENTS.md', 'CLAUDE.md', 'README.md', 'INVARIANTS.md')]
+    files += sorted((_ROOT / 'devdocs').rglob('*.md')) + sorted((_ROOT / '.claude' / 'skills').glob('*/SKILL.md'))
     # 이 파일 자신은 제외한다 — 없어진 경로를 '검사 대상 데이터'로 적어두므로(화이트리스트·에러
     # 메시지) 스스로를 검사하면 반드시 실패한다.
     here = Path(__file__).resolve()
@@ -52,7 +53,7 @@ def _rel(p: Path) -> str:
 
 # 저장소 안을 가리키는 경로 토큰만 잡는다. 확장자를 요구해 산문과 구분한다.
 _PATH_RE = re.compile(
-    r'\b(?:rag|routers|schemas|eval|tests|sample_docs|docs_internal)/[\w/\-.]*'
+    r'(?:\b(?:rag|routers|schemas|eval|tests|sample_docs|docs_internal|scripts|devdocs)/|(?<![\w/.])\.claude/)[\w/\-.]*'
     r'\.(?:py|sql|md|jsonl|json|yml|yaml|txt)\b'
 )
 
@@ -60,6 +61,7 @@ _PATH_RE = re.compile(
 _UNVERIFIABLE_PREFIXES = (
     'docs_internal/',  # .gitignore:36 — 내부 기획문서
     'eval/results/',  # .gitignore:26 — 측정 산출물
+    '.claude/settings.local.json',  # 개인 설정 — 커밋하지 않는다
 )
 
 # 이 저장소는 폐기된 것을 '구 X'·'옛 X'로 표기한다.
@@ -88,6 +90,10 @@ _PATH_WHITELIST: dict[tuple[str, str], str] = {
         'rag/prompt_texts.py',
     ): 'pydantic 모델 docstring은 JSON 스키마 description으로 LLM에 간다 — 경로를 고치면 프롬프트 바이트가 바뀐다'
     '(tests/test_prompt_bytes.py). 파일은 rag/turn/prompt_texts.py로 옮겨졌다.',
+    (
+        'tests/evidence.py',
+        'scripts/test-evidence.py',
+    ): '다른 저장소(chat-service)의 파일을 견주는 문장이다 — 이 저장소의 경로가 아니다.',
 }
 
 

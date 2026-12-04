@@ -156,6 +156,9 @@ TEI→인덱싱·검색·캐시(`EMBED_PROVIDER`·`RERANK_PROVIDER`가 tei가 �
 
 **이슈 → 브랜치(워크트리) → 피처데브 → E2E 테스트케이스 리스트업 → 테스트 전환 → PR**
 
+실행 절차는 스킬로 편다 — GitHub 저장소에서는 `.claude/skills/rag-flow/SKILL.md`(PR·`main` 대상), GitLab 저장소에서는
+`.claude/skills/dev-flow/SKILL.md`(MR·`development` 대상, 정본 `devdocs/workflow/dev-flow.md`).
+
 - **이슈 먼저**. 무엇을 왜 하는지 이슈에 적고 시작한다. 분석 결과가 이슈 본문과 다르면
   이슈를 먼저 최신화한다 — 낡은 이슈를 근거로 설계하지 마라.
 - **브랜치는 `git worktree`로 딴다**. 다른 세션이 같은 워킹트리에서 동시에 작업 중일 수 있고,
@@ -171,6 +174,10 @@ TEI→인덱싱·검색·캐시(`EMBED_PROVIDER`·`RERANK_PROVIDER`가 tei가 �
   (외부 장애 주입·실제 모델 응답 품질·부하·UI 육안 확인처럼 프로세스 안에서 재현 안 되는 것).
 - **PR은 마지막이다.** 갱신된 E2E 목록(테스트로 옮긴 것과 수동으로 남긴 것을 구분해)을 PR 본문에
   싣는다. 머지는 사용자 지시로만.
+- **커밋 메시지 첫 줄은 `<접두>: 한국어 요약`** — 접두는 feat·fix·update·refactor·test·docs, 이슈 번호는 말미 괄호
+  `(#N)`로(검사는 말미 괄호를 빼고 한국어를 본다). `scripts/githooks/commit-msg`가 검사한다(클론마다 한 번 `git config core.hooksPath scripts/githooks`).
+- **옛 `#번호`는 GitHub `mindexxo/rag-agent`의 이슈·PR이다.** 이 저장소는 사내 GitLab으로 옮겨 가며, 옮기기 전의 코드 주석·문서·
+  커밋 메시지에 나오는 번호는 GitLab 이슈 번호와 겹친다. 그 번호의 내용은 GitHub에서 찾고, GitLab 이슈로 추측하지 마라.
 
 측정·검증 규율: 프롬프트나 설정을 바꿔 측정할 때는 **바뀐 결과물을 값으로 검증한 뒤** 측정을
 시작한다(조립이 틀린 채로 측정한 사고가 있었다). 수치만 보고하지 말고 실제 생성물을 파일로
@@ -207,7 +214,9 @@ tests/test_code_quality.py`로 조인다). ruff는 `requirements.txt`에 버전 
 
 3·4·6①은 기계 검사가 없다(오탐이 많아 #90이 경고한 실패 모드) — 리뷰에서 본다.
 
-7. **에이전트 가드레일**(#311): `.claude/settings.json`(커밋됨) deny가 경로 없는 전체 스테이징·강제 push·main 직접 push의
-   **흔한 형태**를 막는다(보안 경계 아님 — 못 막는 형태는 `tests/test_guardrails.py` docstring). 그 테스트가 deny가 빠지지 않았는지·
+7. **에이전트 가드레일**(#311): `.claude/settings.json`(커밋됨) deny가 경로 없는 전체 스테이징·강제 push·보호 브랜치(main·development)
+   직접 push·훅 우회의 **흔한 형태**를 막는다(보안 경계 아님 — 못 막는 형태는 `tests/test_guardrails.py` docstring). 그 테스트가 deny가 빠지지 않았는지·
    평소 명령을 잘못 막지 않는지, 커밋된 설정(`.env*`·`docker-compose*`·`config.py`)에 평문 비밀값이 없는지 본다(공개 저장소).
+   deny는 Claude에만 걸린다 — 사람·다른 도구는 git 훅 `scripts/githooks/`(커밋 메시지 형식·보호 브랜치 push 차단)가 막고,
+   `tests/test_githooks.py`가 훅이 실제로 막는지와 로컬 클론에 `core.hooksPath`가 걸려 있는지 본다.
    개인 allow는 미추적 `.claude/settings.local.json`. PR 테스트 수치는 `tests/evidence.py` 출력을 붙인다.

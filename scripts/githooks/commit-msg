@@ -1,0 +1,32 @@
+#!/usr/bin/env sh
+# 커밋 메시지 첫 줄 검사 — 접두 feat|fix|update|refactor|test|docs + 한국어 요약 (AGENTS.md "작업 흐름")
+set -u
+LC_ALL=C; export LC_ALL
+
+subject=$(tr -d '\r' < "$1" | sed -e '/^#/d' -e '/^[[:space:]]*$/d' | head -n 1)
+
+case "$subject" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+
+fail() {
+  cat >&2 <<MSG
+커밋 메시지 형식 위반 — $1
+
+  첫 줄: <접두>: <한국어 요약>
+  예)   fix: 유휴 스캐너 통지 재시도 (이슈 #8)
+  접두: feat | fix | update | refactor | test | docs
+
+  받은 첫 줄: $subject
+MSG
+  exit 1
+}
+
+printf '%s\n' "$subject" | grep -aEq '^(feat|fix|update|refactor|test|docs): [^ ]' || fail "접두가 없거나 허용 목록 밖"
+
+# 한글 음절(U+AC00~U+D7A3)의 UTF-8 바이트 시퀀스로 본다 — [가-힣] 은 LANG 이 비면 BSD grep 이 바이트 범위로 오해한다
+hangul=$(printf '(\352[\260-\277]|[\353\354][\200-\277]|\355[\200-\236][\200-\277])')
+desc=${subject#*: }
+desc=$(printf '%s' "$desc" | sed -e 's/ *([^()]*)$//')
+printf '%s\n' "$desc" | grep -aEq "$hangul" || fail "요약에 한국어가 없음(말미 괄호는 제외하고 본다)"
+exit 0

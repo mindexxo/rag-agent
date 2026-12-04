@@ -4,6 +4,8 @@
    옵션), 강제·`--mirror` push, 보호 브랜치(main·development) 직접 push·삭제, git 훅 우회(`--no-verify`·`commit -n`·
    `-c core.hooksPath`·hooksPath 해제)를 Claude 명령 수준에서 막는다(남이 스테이징·수정한 파일이 딸려 머지되지 않게).
    훅 자체의 동작은 `tests/test_githooks.py`가 본다.
+   외부 모델 교차 리뷰(`codex exec`·`scripts/cross_review.py --run`)는 저장소 사본이 나가므로 공유 설정의 ask로 매번 승인받고,
+   codex의 쓰기 권한 옵션은 deny한다 — 공유 설정에 ask를 두는 유일한 예외다.
    `git -C 경로`·`git -c 설정` 같은 전역 옵션이 앞에 와도 막는다(`git * push …` 꼴). 개인 allow는 미추적
    `.claude/settings.local.json` 몫이고, Claude Code는 deny → ask → allow 순으로 판정해 deny가 이긴다(공식 문서 Configure permissions).
    이 테스트는 두 방향을 본다 — 막아야 할 명령이 막히는가, 평소 쓰는 명령이 잘못 막히지 않는가(오탐이 나면 사람이 deny를 지운다).
@@ -60,6 +62,10 @@ MUST_BLOCK = [
     'git push origin --delete development',
     'git -C ../wt push origin HEAD:development',
     'git push --mirror origin',
+    'codex exec -s workspace-write -C /tmp/x -',
+    'codex exec --sandbox danger-full-access -',
+    'codex exec --dangerously-bypass-approvals-and-sandbox -',
+    'codex exec --full-auto -',
     'git -C ../wt push --mirror origin',
     'git commit --no-verify -m "fix(#1): 수정"',
     'git push --no-verify -u origin feat/x',
@@ -96,7 +102,16 @@ MUST_PASS = [
     'git config --get core.hooksPath',
     'git commit --amend --no-edit',
     'git commit -q -m "chore(#412): 훅 추가" -- scripts/githooks/commit-msg',
+    "codex exec --skip-git-repo-check -m m -c x -s read-only -C /tmp/w/repo -o /tmp/w/out/a.md - < /tmp/w/bundles/a.md",
+    'python scripts/cross_review.py /tmp/w review --issue i.md --diff-base origin/main --run',
 ]
+ASK = [  # 외부 모델로 저장소 사본이 나가는 명령 — 매번 사람이 승인한다
+    'codex exec -s read-only -C /tmp/w/repo -o a.md -',
+    'cd /tmp/w && codex exec -s read-only -',
+    'python scripts/cross_review.py /tmp/w review --issue i.md --diff-base origin/main --run',
+    'python3 scripts/cross_review.py /tmp/w design --issue i.md --run',
+]
+ASK_FREE = ['python scripts/cross_review.py /tmp/w design --issue i.md', 'codex --version', 'command -v codex']
 
 SECRET_KEY = re.compile(r'PASSWORD|PASSWD|SECRET|API_?KEY|TOKEN|PRIVATE_KEY|ACCESS_KEY|CREDENTIAL|_KEY$', re.I)
 NOT_SECRET = re.compile(r'MAX_TOKENS|_TOKENS$', re.I)  # 토큰 '개수' 설정
@@ -142,9 +157,16 @@ def test_deny는_평소_명령을_막지_않는다():
     assert not false_hits, f'deny 오탐 — 평소 쓰는 명령이 막힌다: {false_hits}'
 
 
-def test_공유_설정에는_deny만_둔다():
+def test_공유_설정에는_deny와_외부_전송_ask만_둔다():
     permissions = json.loads(SETTINGS.read_text(encoding='utf-8'))['permissions']
-    assert set(permissions) == {'deny'}, '개인 allow·ask는 .claude/settings.local.json(미추적)에 둔다'
+    assert set(permissions) <= {'deny', 'ask'}, '개인 allow는 .claude/settings.local.json(미추적)에 둔다'
+    assert all('codex' in r or 'cross_review' in r for r in permissions.get('ask', [])), 'ask는 외부 모델 호출 전용'
+
+
+def test_외부_모델_호출은_매번_ask에_걸린다():
+    ask = json.loads(SETTINGS.read_text(encoding='utf-8'))['permissions']['ask']
+    assert [c for c in ASK if not _blocked(ask, c)] == []
+    assert [c for c in ASK_FREE if _blocked(ask, c)] == []
 
 
 def test_매칭_흉내는_문서의_규칙을_따른다():

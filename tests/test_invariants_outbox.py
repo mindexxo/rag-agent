@@ -1,4 +1,4 @@
-"""불변식 대장(INVARIANTS.md)의 부분 칸 보강 — outbox·reconcile 축(등재 트랜잭션·payload 모양·결정적 실패·읽기 순서).
+"""불변식 대장(devdocs/invariants.md)의 부분 칸 보강 — outbox·reconcile 축(등재 트랜잭션·payload 모양·결정적 실패·읽기 순서).
 
 공유 대기열이라 drain은 conftest `ingest`·`sync_faq`처럼 문서·FAQ 단위로 한정하고, reconcile은 반드시 tenant_id를 넘긴다.
 """

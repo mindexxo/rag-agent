@@ -1,4 +1,4 @@
-"""타입 검사 게이트 — 판단 기준 5(AGENTS.md "코드 품질 기준"). 공개 시그니처 힌트 래칫은 ruff ANN(pyproject.toml).
+"""타입 검사 게이트 — 판단 기준 5(devdocs/code-quality.md "코드 품질 기준"). 공개 시그니처 힌트 래칫은 ruff ANN(pyproject.toml).
 
 동결 목록 tests/typecheck_baseline.json 밖의 파일은 **mypy 오류 0**이어야 한다(설정은 pyproject.toml [tool.mypy] — 함수 정의에
 힌트 필수). 지금 목록은 비어 있어 대상 전 파일이 검사된다. 목록은 줄이기만 한다(사라진 파일·오류 0이 된 파일을 뺀다):

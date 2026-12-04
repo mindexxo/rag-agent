@@ -1,16 +1,16 @@
-"""의존 방향(계층) 검사 — AGENTS.md "아키텍처" 절이 정의점이고, 이 테스트가 그 문장을 코드와 대조한다.
+"""의존 방향(계층) 검사 — ARCHITECTURE.md "아키텍처" 절이 정의점이고, 이 테스트가 그 문장을 코드와 대조한다.
 
 검사 단위는 rag/의 모듈 하나(`rag/outbox.py` → `outbox`)이고, 하위 패키지는 통째로 한 단위(`rag/llm/` → `llm`)다 — 단 TRANSPARENT에 적은
 패키지(`rag/turn/`)는 안에 조립점·진입점이 있어 모듈 하나가 단위다(`rag/turn/cache.py` → `turn/cache`).
 기준선이 없는 하드 규칙이다 — 도입 시점(main 211d5d2)에 전부 통과했다. 실패하면 코드를 고치거나, 의도한 변화면
-AGENTS.md 문장을 고친다(문서가 정의점이므로 문서를 고치는 것이 곧 결정의 기록이다).
+ARCHITECTURE.md 문장을 고친다(문서가 정의점이므로 문서를 고치는 것이 곧 결정의 기록이다).
 
   ① rag/·config.py는 routers/·eval/을 import하지 않는다(함수 안 포함). config.py는 프로젝트 모듈을 import하지 않는다.
-  ② rag/의 모든 단위가 AGENTS.md 계층 절에 나온다 — 새 모듈이 어느 층인지 정하지 않고 들어오지 못하게.
-  ③ 0층 단위의 톱레벨 rag import는 AGENTS.md가 적은 예외뿐이다.
+  ② rag/의 모든 단위가 ARCHITECTURE.md 계층 절에 나온다 — 새 모듈이 어느 층인지 정하지 않고 들어오지 못하게.
+  ③ 0층 단위의 톱레벨 rag import는 ARCHITECTURE.md가 적은 예외뿐이다.
   ④ 진입점(rag/turn/streaming.py·rag/worker.py)을 다른 rag 모듈이 톱레벨에서 import하지 않는다(지연은 ⑤의 문서화된 목록만).
   ④′ 조립점(rag/turn/service.py)을 아는 rag 모듈은 진입점뿐이다 — '아래에서 위로만'.
-  ⑤ 함수 안 지연 import(rag 모듈 대상)는 AGENTS.md 목록과 정확히 같다 — 지연 import는 순환을 숨기므로 늘어날 때 보이게.
+  ⑤ 함수 안 지연 import(rag 모듈 대상)는 ARCHITECTURE.md 목록과 정확히 같다 — 지연 import는 순환을 숨기므로 늘어날 때 보이게.
   ⑥ rag 톱레벨 import에 순환이 없다. 상대 import는 금지(검사를 우회한다). 파싱이 비면 조용히 통과하지 않게 최소 가드를 둔다.
 """
 
@@ -92,9 +92,10 @@ def _graph() -> tuple[dict[str, set[str]], dict[str, set[str]], dict[str, list[s
 
 
 def _agents_section() -> str:
-    text = (ROOT / 'AGENTS.md').read_text(encoding='utf-8')
+    text = (ROOT / 'ARCHITECTURE.md').read_text(encoding='utf-8')
     start = text.index('## 아키텍처')
-    return text[start : text.index('\n## ', start + 1)]
+    end = text.find('\n## ', start + 1)
+    return text[start : end if end > 0 else len(text)]
 
 
 def _bullet(section: str, label: str) -> str:
@@ -133,7 +134,7 @@ def test_rag의_모든_모듈이_계층_절에_있다():
     section = _agents_section()
     layered = set().union(*(_units_in(_bullet(section, label)) for label in LAYERS))
     missing = sorted(actual - layered)
-    assert not missing, f'AGENTS.md "아키텍처" 절에 층을 정해 적어라: {missing}'
+    assert not missing, f'ARCHITECTURE.md "아키텍처" 절에 층을 정해 적어라: {missing}'
 
 
 def test_0층은_문서화된_예외_말고_rag를_톱레벨에서_쓰지_않는다():
@@ -147,7 +148,7 @@ def test_0층은_문서화된_예외_말고_rag를_톱레벨에서_쓰지_않는
     bad = {
         u: sorted(top[u] - exceptions.get(u, set())) for u in _units_in(leaf_block) if top[u] - exceptions.get(u, set())
     }
-    assert not bad, f'0층이 rag 모듈을 톱레벨에서 쓴다(층을 옮기거나 AGENTS.md 예외에 적어라): {bad}'
+    assert not bad, f'0층이 rag 모듈을 톱레벨에서 쓴다(층을 옮기거나 ARCHITECTURE.md 예외에 적어라): {bad}'
 
 
 def test_진입점은_다른_rag_모듈이_톱레벨에서_import하지_않는다():
@@ -173,7 +174,7 @@ def test_지연_import는_AGENTS_목록과_같다():
     _, lazy, _ = _graph()
     actual = {u: vs for u, vs in lazy.items() if vs}
     assert actual == _documented_lazy(_agents_section()), (
-        '함수 안 rag import가 AGENTS.md "이걸 하는 모듈" 목록과 다르다 — 순환을 숨기는 지연 import는 문서에 이유와 함께 적는다'
+        '함수 안 rag import가 ARCHITECTURE.md "이걸 하는 모듈" 목록과 다르다 — 순환을 숨기는 지연 import는 문서에 이유와 함께 적는다'
     )
 
 

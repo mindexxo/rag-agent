@@ -1,4 +1,4 @@
-"""불변식 대장(INVARIANTS.md)의 부분 칸 보강 — 코드를 읽어 판정하는 정적 검사(DB·OpenSearch 없음).
+"""불변식 대장(devdocs/invariants.md)의 부분 칸 보강 — 코드를 읽어 판정하는 정적 검사(DB·OpenSearch 없음).
 
 각 테스트는 INV 번호로 시작한다. 탐지기를 직접 짠 검사는 합성 소스로 "위반을 실제로 잡는다"를 같이 단언한다
 (탐지기가 무뎌져 조용히 통과하는 것을 막는다).
@@ -239,21 +239,22 @@ def test_INV84_탐지기는_함수_밖과_다른_종류의_전문_검색_절도_
     assert _fulltext_clauses(ast.parse("Q = {'match': {'text': 'x'}}")) == [('<module>', 1)]
 
 
-# ── INV-74 AGENTS.md의 셀 수 있는 숫자 ───────────────────────────────────────────────────────────
+# ── INV-74 지도 문서(AGENTS.md·ARCHITECTURE.md·devdocs/)의 셀 수 있는 숫자 ───────────────────────────────────────────────────────────
 
-AGENTS = (ROOT / 'AGENTS.md').read_text(encoding='utf-8')
+MAP_DOCS = [ROOT / 'AGENTS.md', ROOT / 'ARCHITECTURE.md', *sorted((ROOT / 'devdocs').rglob('*.md'))]
+AGENTS = '\n'.join(p.read_text(encoding='utf-8') for p in MAP_DOCS)
 
 
 def _claim(pattern: str) -> tuple[str, ...]:
     m = re.search(pattern, AGENTS)
-    assert m, f'AGENTS.md에서 {pattern!r} 문장을 못 찾았다 — 문장을 바꿨으면 이 테스트의 패턴도 같이 고쳐라'
+    assert m, f'지도 문서에서 {pattern!r} 문장을 못 찾았다 — 문장을 바꿨으면 이 테스트의 패턴도 같이 고쳐라'
     return m.groups()
 
 
 def test_INV74_turn_패키지_모듈_수가_AGENTS와_같다():
     (claimed,) = _claim(r'턴 수명 모듈 (\d+)개')
     actual = [p for p in (ROOT / 'rag' / 'turn').glob('*.py') if p.name != '__init__.py']
-    assert int(claimed) == len(actual), f'AGENTS.md는 {claimed}개, rag/turn/에는 {len(actual)}개'
+    assert int(claimed) == len(actual), f'ARCHITECTURE.md는 {claimed}개, rag/turn/에는 {len(actual)}개'
 
 
 def test_INV74_정본_골드_건수가_AGENTS와_같다():
@@ -268,7 +269,7 @@ def test_INV74_정본_골드_건수가_AGENTS와_같다():
 
 
 def test_INV74_품질_상한_숫자가_설정과_같다():
-    """AGENTS.md "코드 품질 기준" 2번의 상한 = pyproject.toml(ruff) + tests/test_code_quality.py(크기)."""
+    """devdocs/code-quality.md "코드 품질 기준" 2번의 상한 = pyproject.toml(ruff) + tests/test_code_quality.py(크기)."""
     from tests import test_code_quality as q
 
     claims = _claim(

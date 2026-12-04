@@ -1,4 +1,4 @@
-"""불변식 대장(INVARIANTS.md)이 낡지 않았는지 — 강제 칸의 테스트가 실제로 정의돼 있고, ID가 겹치지 않고, 정의점 파일이 있다.
+"""불변식 대장(devdocs/invariants.md)이 낡지 않았는지 — 강제 칸의 테스트가 실제로 정의돼 있고, ID가 겹치지 않고, 정의점 파일이 있다.
 
 대장의 가치는 "규칙 ↔ 강제 테스트" 연결이다. 테스트가 이름을 바꾸거나 지워지면 연결이 조용히 끊기므로 여기서 잡는다.
 이름이 있다고 의미가 맞는 것은 아니다 — 의미는 등록할 때 사람이(리뷰가) 본다. 이 검사는 존재만 본다.
@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REGISTRY = ROOT / 'INVARIANTS.md'
+REGISTRY = ROOT / 'devdocs' / 'invariants.md'
 TEST_REF = re.compile(r'`(tests/[\w/]+\.py)::([^`\s]+)`')
 ROW = re.compile(r'^\| (INV-\d+) \| [^|\n]+ \| `([^`]+)` \| ([^|\n]*) \|', re.M)
 FRAGMENT = re.compile(r'^`tests/[\w/]+\.py::[^`\s]+`$')
@@ -51,7 +51,7 @@ def test_강제_칸의_테스트가_실제로_있다():
                 continue
             if name not in cache.setdefault(file, _defined(path)):
                 missing.append(f'{inv}: {file}::{name}')
-    assert not missing, f'INVARIANTS.md가 가리키는 테스트가 없다(이름 변경·삭제?): {missing}'
+    assert not missing, f'devdocs/invariants.md가 가리키는 테스트가 없다(이름 변경·삭제?): {missing}'
 
 
 def test_ID는_겹치지_않고_정의점_파일이_있다():

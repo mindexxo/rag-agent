@@ -1,4 +1,4 @@
-"""불변식 대장(INVARIANTS.md)의 빈 강제 칸을 채우는 정적·순수 검사 — DB·OpenSearch 없이 돈다.
+"""불변식 대장(devdocs/invariants.md)의 빈 강제 칸을 채우는 정적·순수 검사 — DB·OpenSearch 없이 돈다.
 
 각 테스트는 INV 번호로 시작하고, 규칙의 정의점은 대장의 정의점 칸이 가리키는 파일 docstring이다.
 여기서는 그 문장을 코드(AST·문자열 상수·가짜 클라이언트)와 대조만 한다 — 규칙을 바꿀 일이면 정의점을 고친다.
@@ -97,7 +97,7 @@ HEAVY_THIRD_PARTY = {'opensearchpy', 'litellm'}
 
 def test_INV73_opensearchpy와_litellm은_rag_어느_모듈도_톱레벨에서_import하지_않는다():
     """INV-73 opensearchpy·litellm은 rag/ 어느 모듈의 톱레벨에서도 import하지 않는다 — 함수 안 지연 import만 허용
-    (AGENTS.md "순환 회피가 아닌 지연 import": 매핑 상수만 보는 테스트가 opensearchpy 없이 os_client를 import할 수
+    (ARCHITECTURE.md "순환 회피가 아닌 지연 import": 매핑 상수만 보는 테스트가 opensearchpy 없이 os_client를 import할 수
     있게, litellm은 118MB라 vLLM·TEI만 쓰는 프로세스가 비용을 안 내게). `rag.llm.litellm`(우리 모듈)은 최상위 이름이
     `rag`라 대상이 아니다."""
     files = _py_files('rag')
@@ -226,7 +226,7 @@ def _imports_schemas_query(tree: ast.Module) -> list[int]:
 
 
 def test_INV81_죽은_레거시_schemas_query를_아무도_import하지_않는다():
-    """INV-81 `schemas/query.py`의 죽은 레거시(QueryRequest·QueryResponse)를 쓰지 않는다 — AGENTS.md "이름이 비슷해서
+    """INV-81 `schemas/query.py`의 죽은 레거시(QueryRequest·QueryResponse)를 쓰지 않는다 — devdocs/glossary.md "이름이 비슷해서
     헷갈리는 것"(참조처 0, 실제로 쓰는 건 schemas/kms.py의 KmsQueryRequest). rag/·routers/·schemas/·eval/·main.py에서
     `schemas.query` import(함수 안 포함)가 0이어야 한다. schemas/query.py 자신은 제외."""
     files = [p for p in _py_files('rag', 'routers', 'schemas', 'eval', 'main.py') if p != ROOT / 'schemas' / 'query.py']
@@ -250,7 +250,7 @@ def _eval_strings() -> dict[str, list[tuple[str, int]]]:
 
 
 def test_INV82_분할본_gold_v2는_validate_gold_v2만_읽는다():
-    """INV-82 측정 축은 정본 골드만 읽는다 — AGENTS.md "데이터·평가": 테넌트별 분할 eval/gold_v2/*.jsonl은 구축용 초안이며
+    """INV-82 측정 축은 정본 골드만 읽는다 — devdocs/eval.md "골드": 테넌트별 분할 eval/gold_v2/*.jsonl은 구축용 초안이며
     어느 측정 축도 읽지 않고, 읽는 것은 eval/validate_gold_v2.py 하나다. eval/ 아래 코드 문자열(docstring 제외)에서
     gold_v2 경로 조각을 쓰는 모듈이 정확히 그 하나여야 한다."""
     readers = {
@@ -263,7 +263,7 @@ def test_INV82_분할본_gold_v2는_validate_gold_v2만_읽는다():
 
 def test_INV82_eval이_여는_골드_파일은_정본뿐이다():
     """INV-82(보조) eval/ 코드가 이름으로 여는 골드 jsonl은 정본(eval/gold_set_v2.jsonl) 하나뿐이다.
-    gold_private(사내 실문서 골드)는 디렉터리라 이 패턴에 안 걸리고 AGENTS.md가 정본 병합 예외로 둔 것이다.
+    gold_private(사내 실문서 골드)는 디렉터리라 이 패턴에 안 걸리고 devdocs/eval.md가 정본 병합 예외로 둔 것이다.
     축별 전용 셋(intent_set_v1·cache_set_v1 등)은 골드가 아닌 별도 질문셋이라 대상이 아니다."""
     seen: set[str] = set()
     for mod, strings in _eval_strings().items():

@@ -1,6 +1,6 @@
 """표 파싱 검증 하네스의 순수 로직 — docling·서버 없이. 기대 렌더 규칙(expected), markdown 표 파싱·채점(score).
 
-채점기가 틀리면 측정 전체가 틀린다 — 조립이 틀린 채로 측정한 사고(AGENTS.md)를 막는 테스트다.
+채점기가 틀리면 측정 전체가 틀린다 — 조립이 틀린 채로 측정한 사고(devdocs/eval.md "측정 규율")를 막는 테스트다.
 하네스 부속(문서 빌드·질문·E2E 집계·진단)은 tests/test_table_parsing_harness.py가 본다.
 """
 

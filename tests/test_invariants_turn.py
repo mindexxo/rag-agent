@@ -1,4 +1,4 @@
-"""불변식 대장(INVARIANTS.md) "턴·스트리밍·취소" 절의 빈 칸·부분 칸을 채우는 테스트.
+"""불변식 대장(devdocs/invariants.md) "턴·스트리밍·취소" 절의 빈 칸·부분 칸을 채우는 테스트.
 
 각 테스트는 이름이 INV 번호로 시작하고, docstring 첫 줄이 그 규칙이다. 규칙의 정의점은
 rag/turn/streaming.py(이벤트 방출·finally 정리), rag/turn/cancellation.py(레지스트리), rag/turn/stream_resume.py

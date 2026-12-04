@@ -24,7 +24,7 @@ OpenSearch(청크 색인). 검색+생성만 하고 도구 호출은 하지 않�
 | 골드·측정 축·측정 규율 | `devdocs/eval.md` |
 | 주석 규약·품질 래칫·가드레일 | `devdocs/code-quality.md` |
 | 기능 작업 절차 | GitHub 저장소: `.claude/skills/rag-flow/SKILL.md` · GitLab 저장소: `devdocs/workflow/dev-flow.md`(어댑터 `.claude/skills/dev-flow/SKILL.md`) |
-| 테스트 증거 | `python -m tests.evidence <junit.xml>` → PR·MR 「테스트」절. 손으로 쓰지 않는다 |
+| 테스트 증거 | `python -m tests.evidence <junit.xml> --issue N` → PR·MR 「테스트」절(파일 표 + 수용 기준 표). 손으로 쓰지 않는다 |
 
 ## 실행
 

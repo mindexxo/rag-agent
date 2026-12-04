@@ -1,0 +1,19 @@
+#!/usr/bin/env sh
+# 보호 브랜치(main·development) 직접 push·삭제 차단. 대상 브랜치만 본다
+set -u
+blocked=0
+remote_ref=
+# `|| [ -n … ]` — 마지막 줄에 개행이 없어도 처리
+while read -r _local_ref _local_sha remote_ref _remote_sha || [ -n "$remote_ref" ]; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/development|main|development)
+      blocked=1
+      echo "차단: $remote_ref 는 보호 브랜치다. 직접 push 하지 않는다." >&2 ;;
+  esac
+  remote_ref=
+done
+if [ "$blocked" -ne 0 ]; then
+  echo "→ 작업 브랜치를 push 하고 PR·MR 로 올린다." >&2
+  exit 1
+fi
+exit 0

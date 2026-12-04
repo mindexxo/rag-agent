@@ -64,7 +64,7 @@ cp .env ../consult-agent-issue<N>/.env   # 필수 — .env는 gitignore라 워�
 전체 테스트(`pytest`, DB·Redis·OpenSearch 필요)를 돌려 실패가 있으면 전부 명시한다.
 **운영 코드가 바뀌지 않은 PR**(테스트·문서·하네스만)은 전체를 돌리지 않는다 — 기존 테스트 결과가 달라질 이유가 없다(사용자 결정, #315).
 대신 바뀐 테스트 파일, 그 인접 파일(같은 픽스처·전역 상태를 쓰는 것 — 간섭 확인), `tests/test_invariants_registry.py`·
-`tests/test_docs_freshness.py`·`tests/test_code_quality.py`를 돌리고, PR `## 테스트`에 "운영 코드 변경 없음 — 전체 생략"을 적는다.
+`tests/test_docs_freshness.py`·`tests/test_code_quality.py`를 돌리고, PR `## 테스트`에 "운영 코드 변경 없음 — 전체 생략"을 적는다. 이런 작업은 리뷰와 E2E(4·5절)도 생략한다(사용자 결정).
 
 **품질 게이트(CI 대신 여기서 강제한다, #302)** — 구현과 리뷰 사이에 돌린다. 판단 기준은 AGENTS.md "코드 품질 기준".
 - 새로 만든 파일과 크게 고친 파일은 `ruff format <파일>`·`ruff check --fix <파일>`로 맞춘다(기존 파일 일괄 포맷은 #303 — 이 PR에서 하지 마라).
@@ -104,7 +104,7 @@ cp .env ../consult-agent-issue<N>/.env   # 필수 — .env는 gitignore라 워�
 
 1. **커밋은 사용자가 시킬 때 한다.** 커밋 전 `git status`로 남의 변경이 섞이지 않았는지 확인(여러 세션이 같은 트리를 쓸 수 있다).
    **스테이징은 이번 변경 파일만 경로로 지정한다** — 이 트리에는 초안·공유 문서·미추적 디렉터리가 상시 굴러다니므로 `git add -A`는 쓰지 않는다.
-2. 커밋 메시지는 `<type>(#N): 한국어 한 줄` + 본문 불릿(판단 근거·실측치), 끝에 세션 지침의 Co-Authored-By 줄.
+2. 커밋 메시지는 `<접두>: 한국어 한 줄 (#N)`(접두 feat·fix·update·refactor·test·docs — `scripts/githooks/commit-msg`가 검사) + 본문 불릿(판단 근거·실측치), 끝에 세션 지침의 Co-Authored-By 줄.
    `.claude/settings.json` deny는 **하위 명령(줄·`&&` 등으로 나눈 단위)의 전체 문자열**에 매칭된다 — heredoc 메시지의 한 줄이
    막힌 명령으로 시작하거나(전체 스테이징·강제 push 등) 그 글자를 그대로 담으면 커밋이 막힐 수 있다. 풀어서 쓴다(#311).
 3. `git push -u origin <branch>` 후 `gh pr create`. 본문 틀:

@@ -57,7 +57,15 @@
       "Bash(git * commit -n*)",
       "Bash(git * commit * -n*)",
       "Bash(git *-c core.hooksPath*)",
-      "Bash(git *--unset*hooksPath*)"
+      "Bash(git *--unset*hooksPath*)",
+      "Bash(*codex *workspace-write*)",
+      "Bash(*codex *danger-full-access*)",
+      "Bash(*codex *--dangerously*)",
+      "Bash(*codex *--full-auto*)"
+    ],
+    "ask": [
+      "Bash(*codex *exec*)",
+      "Bash(*cross_review.py* --run*)"
     ]
   }
 }

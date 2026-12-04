@@ -21,6 +21,7 @@ GitLab 저장소에서 쓰는 절차다 — GitHub 저장소에서 작업할 때
 
 - `git config --get core.hooksPath`가 `scripts/githooks`인가 — 아니면 훅이 조용히 건너뛰어진다(`tests/test_githooks.py`가 실패로 알린다)
 - `glab auth status` — 안 되면 사용자에게 로그인을 요청한다
+- `command -v codex` — 교차 리뷰(3절)에 쓴다. 없으면 사용자에게 알리고, 교차 리뷰를 건너뛸지는 사용자가 정한다
 
 ## 1. 이슈
 
@@ -66,9 +67,12 @@ cp .env ../consult-agent-issue<N>/.env   # 필수 — .env는 gitignore라 워�
   확인한 사실 ② 대안 표(안 × 내용 × 대가) ③ 추천 1개와 이유를 적고 "a로 갈까?"로 묻는다. 사용자가 고르면 "결정 N = a"로 확정하고
   다음 축으로. 순서는 영향이 큰 것(경계·범위)부터.
 - 설계는 표(대안 × 기준)로 비교하고 추천 1개와 이유를 쓴다. **구현은 사용자 승인 후에만.** 구현 중 새 결정이 필요하면 멈추고 묻는다.
+- 설계가 확정되면 구현 전에 **설계 검증**을 한 번 받는다(아래 "교차 리뷰", 역할 `design-verify`). 나온 지적은 리뷰 지적과 같은 형식으로 하나씩 묻는다.
 - 설계에서 "반드시/절대" 문장이 나오면 `devdocs/invariants.md`에 한 줄 올리고 그 항목을 **강제하는 테스트**를 구현과 같이 짠다. 강제 칸을 비워 두지 않는다.
-- 리뷰: 리뷰어 결과는 **수정하지 말고 먼저 보고**한다 — 전체 목록(심각도·파일:행·한 줄)을 보인 뒤 지적 하나씩 위 형식으로 묻는다.
-  리뷰어 주장은 직접 확인한 뒤 옮긴다(틀린 지적도 온다). 리뷰어 프롬프트에 `devdocs/code-quality.md` "코드 품질 기준" 3·4·5번과 주석 기준을 넣는다 — 기계 검사가 없는 규칙이다.
+- 리뷰: Claude 리뷰어와 GPT가 **같은 세 역할**(`review-correctness`·`review-simplicity`·`review-conventions`)을 따로 본다(아래 "교차 리뷰").
+  Claude 리뷰어에게도 같은 프롬프트(`common.md` + 역할 파일)를 준다. 결과는 **수정하지 말고 먼저 보고**한다 — 두 쪽의 `FINDING|` 줄을 합쳐
+  출처(둘 다 · Claude만 · GPT만)를 붙인 전체 목록(심각도·파일:행·한 줄)을 보인 뒤 지적 하나씩 위 형식으로 묻는다.
+  어느 쪽 주장이든 **파일·행을 직접 열어 확인한 뒤** 옮긴다(틀린 지적도 온다). 운영 동작을 바꾸지 않는 지적(문서·테스트·스타일)은 고친 뒤 보고한다.
 - 요약에는 **무엇을 만들었나 / 핵심 결정 / 변경 파일 / 남은 것**을 쓴다.
 
 **품질 게이트**(CI가 없어 여기서 강제한다) — 구현과 리뷰 사이에 돌린다.
@@ -77,6 +81,41 @@ cp .env ../consult-agent-issue<N>/.env   # 필수 — .env는 gitignore라 워�
   고칠 수 없는 증가만 `QUALITY_BASELINE_UPDATE=1 QUALITY_ALLOW_GROWTH=1`로 기준선에 올리고 사유를 사용자에게 보고한 뒤 MR `## 테스트`에 적는다.
   경고("품질 개선 N건")가 나오면 `QUALITY_BASELINE_UPDATE=1`로 기준선을 조여 같은 MR에 넣는다.
 - ruff가 없다는 skip은 통과가 아니다 — `pip install -r requirements.txt` 후 다시 돌린다.
+
+### 교차 리뷰 — 다른 모델(GPT)
+
+설계와 리뷰를 같은 모델이 하면 같은 곳을 놓친다. 프롬프트는 `devdocs/workflow/cross-review/`(`common.md` + 역할 파일), 실행은
+`scripts/cross_review.py`다. 운영 코드가 바뀌지 않는 작업은 리뷰와 함께 생략한다(아래 "전체 테스트").
+
+1. 묶음 재료를 저장소 **밖**(세션 임시 폴더)에 만든다 — 이슈 본문(확정 설계·수용 기준) 파일, 설계 검증이면 택하지 않은 대안의 **내용**,
+   리뷰면 아래 "문서·코드 대조" 표. **작성자의 추천, 대안을 택하지 않은 이유, Claude 리뷰의 지적은 싣지 않는다** — 리뷰어가 작성자에 묶이지 않게.
+2. 먼저 보내지 않고 사본만 만든다:
+   ```bash
+   python scripts/cross_review.py <작업폴더> design --issue <ISSUE.md> --alternatives <ALT.md>
+   python scripts/cross_review.py <작업폴더> review --issue <ISSUE.md> --diff-base origin/development --crosswalk <CW.md>
+   ```
+   사본은 git이 아는 파일뿐이고 `.env*`는 빠지며 사설 IP는 가린다. 비밀값처럼 보이는 줄이 있으면 멈춘다(위치만 출력) — 값을 빼거나
+   테스트의 가짜 값이면 `--allow <이름>`. 작업 트리에 이번 작업과 무관한 미추적 파일이 있으면 출력의 미추적 목록에 나온다 — 워크트리에서 돌린다.
+3. **외부로 나가는 호출이라 그때마다 사용자 승인을 받는다** — 사본 파일 수·미추적 목록·묶음 경로를 보이고, 승인되면 같은 명령에 `--run`.
+   공유 설정의 ask가 이 명령과 `codex exec`를 매번 묻고, codex의 쓰기 권한 옵션은 deny가 막는다(INV-96). 몇 분 걸리니 백그라운드로 돌린다.
+4. 답은 `<작업폴더>/out/<역할>.out.md`. 답 파일은 근거일 뿐 결론이 아니다 — 위 리뷰 단계대로 합치고 직접 확인한다.
+5. MR 「리뷰 반영」에 돈 모델, 출처별 지적 수(둘 다 · Claude만 · GPT만), 채택·보류(이유)를 적는다.
+
+### 문서·코드 대조 (구현 뒤, 리뷰 전)
+
+리뷰 전에 이번 변경이 닿는 문서를 영역마다 코드와 대조해 표로 만든다. 이 표는 `review-conventions`에만 넘긴다(쓴 쪽이 자기 판정을 검산하지 않게).
+
+| 영역 | 문서 | 볼 것 |
+|---|---|---|
+| 층·의존·지연 import | `ARCHITECTURE.md` | 새 모듈의 층, 새 지연 import |
+| 이름 | `devdocs/glossary.md` | 새 이름이 기존 쌍과 헷갈리지 않는가, 뜻이 바뀐 이름 |
+| 반드시/절대 | `devdocs/invariants.md` | 닿는 INV가 여전히 참인가, 새로 생긴 규칙과 강제 테스트 |
+| 측정·골드 | `devdocs/eval.md` | 축·골드·측정 명령이 바뀌었는가 |
+| 품질·주석·가드레일 | `devdocs/code-quality.md` | 기준선 변경 사유, 가드레일 층 |
+| 실행·환경변수 | `AGENTS.md` | 실행 명령, 설정 키, 없으면 무엇이 죽는지 |
+| 정의점 | 모듈 docstring | `grep -rn "정의점"` 결과가 바뀐 동작을 말하는가 |
+
+표 칸: `영역 | 문서:행 | 코드:행 | 판정(일치/고침/새로 씀) | 근거 한 줄`. 어긋난 문서는 같은 MR에서 고친다.
 
 **전체 테스트**: `pytest`(로컬 컨테이너 DB·Redis·OpenSearch)를 돌려 실패가 있으면 전부 명시한다. **운영 코드가 바뀌지 않은 MR**(테스트·문서·하네스만)은
 전체를 돌리지 않는다 — 바뀐 테스트, 인접 파일(같은 픽스처·전역 상태), `tests/test_invariants_registry.py`·`tests/test_docs_freshness.py`·`tests/test_code_quality.py`를
@@ -123,7 +162,7 @@ cp .env ../consult-agent-issue<N>/.env   # 필수 — .env는 gitignore라 워�
    - `## 요약` — 무엇이 어떻게 달라지나, 가능하면 **실제 출력 샘플**(바뀐 청크·답변·지표 전후)
    - `## 변경 내용` — 절별로. 공개 API 삭제·시그니처 변경·설정 기본값 변경·재인제스트 필요는 ⚠️로 따로
    - `## 테스트` — **수치는 손으로 쓰지 않는다**: `python -m pytest --junitxml=<경로>` 뒤 `python -m tests.evidence <경로> --issue N` 출력(클래스 표 + 수용 기준 표)을 그대로 붙인다. 품질 게이트 결과(기준선을 조였으면 줄어든 수, 늘렸으면 사유)
-   - `## 리뷰 반영` — 고친 것 / 보류한 것과 이유
+   - `## 리뷰 반영` — 고친 것 / 보류한 것과 이유. 교차 리뷰를 돌렸으면 모델·출처별 지적 수·채택/보류. 문서·코드 대조 표
    - `## E2E 테스트 리스트` — 5절에서 갱신한 목록(테스트로 옮긴 것과 수동으로 남긴 것 구분)
    - `## 문서` — AGENTS.md·`devdocs/invariants.md`·docstring 정의점 중 이 MR로 바뀐 것, `tests/test_docs_freshness.py` 결과
    - `## 후속` — 별도 MR로 미룬 것(이슈 번호)
@@ -149,6 +188,6 @@ AGENTS.md의 절대 규칙 전부, 더해서: 단계 건너뛰기 · force push(
 | 층 | 막는 것 | 우회 가능성 |
 |---|---|---|
 | GitLab 보호 브랜치(서버 설정) | 보호 브랜치 push·머지는 Maintainer만, force push 금지 | Maintainer는 직접 push할 수 있다 — 아래 층이 막는다 |
-| `.claude/settings.json` deny | Claude가 쓰는 명령 문자열(전체 스테이징·강제 push·보호 브랜치 push·훅 우회) | Claude에만 걸리고 문자열 패턴이라 변형은 못 덮는다 — 못 막는 형태는 `tests/test_guardrails.py` docstring |
+| `.claude/settings.json` deny·ask | Claude가 쓰는 명령 문자열(전체 스테이징·강제 push·보호 브랜치 push·훅 우회·codex 쓰기 옵션). 외부 모델 호출은 ask로 매번 승인 | Claude에만 걸리고 문자열 패턴이라 변형은 못 덮는다 — 못 막는 형태는 `tests/test_guardrails.py` docstring |
 | git 훅 `scripts/githooks/` | 실제 git 동작 — 커밋 메시지 형식, 보호 브랜치 push. 사람·도구 공통 | `core.hooksPath` 미설정이면 조용히 안 돈다 → `tests/test_githooks.py`가 로컬에서 단언 |
 | `tests/test_guardrails.py`·`tests/test_githooks.py` | 위 두 층이 빠지거나 꺼지지 않았는지, 훅이 실제로 막는지 | CI가 없어 로컬에서 돌리지 않으면 모른다 |

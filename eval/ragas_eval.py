@@ -35,7 +35,7 @@ import os
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from dotenv import load_dotenv
 
@@ -176,7 +176,8 @@ class _Scorer:
                 embeddings=self.emb,
                 run_config=self.run_config,
             )
-            part = res.to_pandas()  # type: ignore[union-attr]  # return_executor를 안 쓰면 EvaluationResult다
+            # return_executor를 안 쓰면 EvaluationResult다. Any로 좁혀 ragas 설치 여부와 관계없이 타입 판정을 같게 한다
+            part = cast(Any, res).to_pandas()
             part.insert(0, "id", [r["id"] for r in chunk])
             part = part.set_index("id")
             keep = [c for c in part.columns if c in cols or c in ("user_input", "response", "reference")]

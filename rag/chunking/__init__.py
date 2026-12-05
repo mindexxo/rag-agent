@@ -16,6 +16,7 @@ LlamaIndex 의존은 이 모듈 안에 격리한다.
 from pathlib import Path
 
 from llama_index.core.node_parser import SentenceSplitter
+from llama_index.core.utils import get_tokenizer
 
 from config import settings
 from rag.chunking import convert_process, docling_elements, docx, markdown, plain, sections, split, xlsx
@@ -116,7 +117,7 @@ def chunk_file(file_path: str | Path, *, description: str = '') -> list[ChunkDat
     xlsx는 chunk_xlsx로 위임한다(description은 xlsx 전용). 나머지는 섹션 추출 → sections.pack_sections → split.split_section.
     """
     suffix = Path(file_path).suffix.lower()
-    splitter = SentenceSplitter(chunk_size=512, chunk_overlap=50)
+    splitter = SentenceSplitter(chunk_size=512, chunk_overlap=50, tokenizer=split.run_safe_tokenizer(get_tokenizer()))
 
     if suffix == '.xlsx':
         return xlsx.chunk_xlsx(str(file_path), description=description)

@@ -1,6 +1,7 @@
 """크기 분할 — 섹션을 청크 조각으로. 표는 행 묶음으로, 글은 SentenceSplitter로 나눈 뒤 블록 사이를 다시 잇는다."""
 
 import re
+from collections.abc import Callable
 from typing import TYPE_CHECKING, NamedTuple
 
 from rag.chunking.errors import TableTooLargeError
@@ -12,6 +13,33 @@ from rag.tokens import estimate_tokens_conservative
 
 if TYPE_CHECKING:
     from llama_index.core.node_parser import SentenceSplitter
+
+# tiktoken은 공백 없이 이어진 덩어리 하나를 통째로 BPE 병합해 덩어리 길이의 제곱으로 느려진다 —
+# 이보다 긴 덩어리는 이 길이씩 잘라 센다(조각 크기 판단용 근사, 글 자체는 자르지 않는다).
+LONG_RUN_CHARS = 1000
+_LONG_RUN = re.compile(rf'(?<!\S)\S{{{LONG_RUN_CHARS},}}')  # 덩어리 시작에서만 — 짧은 덩어리 안을 다시 훑지 않게
+
+Tokenizer = Callable[[str], list[int]]
+
+
+def run_safe_tokenizer(base: Tokenizer) -> Tokenizer:
+    """긴 덩어리만 LONG_RUN_CHARS씩 잘라 base로 세는 토크나이저. 그런 덩어리가 없는 글은 base와 결과가 같다."""
+
+    def tokenize(text: str) -> list[int]:
+        if _LONG_RUN.search(text) is None:
+            return base(text)
+        out: list[int] = []
+        pos = 0
+        for m in _LONG_RUN.finditer(text):
+            out += base(text[pos : m.start()])
+            for i in range(m.start(), m.end(), LONG_RUN_CHARS):
+                out += base(text[i : min(i + LONG_RUN_CHARS, m.end())])
+            pos = m.end()
+        out += base(text[pos:])
+        return out
+
+    return tokenize
+
 
 _TABLE_LEAD_MAX = (
     150  # 큰 표 묶음마다 붙이는 '표 바로 위 한 줄'의 최대 길이 — 이보다 길면 표 설명이 아니라 본문 문단으로 본다

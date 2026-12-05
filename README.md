@@ -72,13 +72,13 @@ DATABASE_URL=postgresql+asyncpg://cc_app_user:<비밀번호_담당자문의>@pg-
 ### 2. 앱 실행
 
 ```bash
-uvicorn main:app --reload --port 8000
+uvicorn main:app --reload --port 19090
 ```
 
 기동 확인:
 
 ```bash
-curl http://localhost:8000/kms/conversations -H "X-Tenant-Id: demo"
+curl http://localhost:19090/kms/conversations -H "X-Tenant-Id: demo" -H "X-User-Id: me"
 # 200 + [] 이면 정상
 ```
 

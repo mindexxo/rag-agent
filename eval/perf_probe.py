@@ -13,7 +13,7 @@ generate 스팬은 스트리밍 루프 전체를 감싸서 첫 delta 시각이 �
 
 **GPU가 한가할 때 돌릴 것** — eval 풀런과 겹치면 수치가 부풀어 발표에 못 쓴다.
 의존: 로컬 백엔드(uvicorn) + vLLM + TEI + DB. 실행: python -m eval.perf_probe
-  [--base-url http://localhost:8000] [--tenant summers] [--n 30]
+  [--base-url http://localhost:19090] [--tenant summers] [--n 30]
 """
 
 import argparse
@@ -26,6 +26,7 @@ from pathlib import Path
 import httpx
 
 from eval.generation import GEN_TYPES, GOLD, row_tenant, smoke_sample
+from eval.turn_cleanup import EVAL_USER
 
 RESULT_DIR = Path("eval/results")
 OUT = RESULT_DIR / "perf_probe.jsonl"
@@ -73,7 +74,7 @@ async def probe_turn(client: httpx.AsyncClient, base: str, tenant: str, query: s
     async with client.stream(
         "POST",
         f"{base}/kms/query",
-        headers={"X-Tenant-Id": tenant},
+        headers={"X-Tenant-Id": tenant, "X-User-Id": EVAL_USER},
         json={"query": query},
     ) as resp:
         resp.raise_for_status()
@@ -101,7 +102,7 @@ async def probe_turn(client: httpx.AsyncClient, base: str, tenant: str, query: s
 
 async def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base-url", default="http://localhost:8000")
+    ap.add_argument("--base-url", default="http://localhost:19090")
     ap.add_argument("--n", type=int, default=30)
     ap.add_argument("--sleep", type=float, default=1.0, help="턴 간 간격(s) — limiter·GPU 여유")
     args = ap.parse_args()

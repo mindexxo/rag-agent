@@ -46,7 +46,7 @@ async def test_차단_턴은_스트림을_만들지_않는다(client, tenant_id,
 
 
 @pytest.mark.asyncio
-async def test_캐시_히트_턴은_스트림을_만들지_않는다(client, tenant_id, fake_llm, pass_gate, fake_embed):
+async def test_캐시_히트_턴은_스트림을_만들지_않는다(client, tenant_id, fake_llm, pass_gate, fake_embed, relaxed_quota):
     """캐시 히트도 즉시 경로 — 생성이 없으니 미러링할 이벤트 자체가 없다."""
     await register_faq(client)
     q = {'query': '환불 기간 알려줘'}

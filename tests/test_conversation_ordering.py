@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from database import AsyncSessionLocal
 from rag.models import Conversation, Message
 from rag.turn.turn_state import add_pending_turn
+from tests.tenant_client import TEST_USER
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -39,7 +40,8 @@ async def tenant_id():
 async def _create_two_conversations(tenant_id: str) -> tuple[int, int]:
     """c1(먼저) → c2(나중) 순으로 생성. 반환: (c1.id, c2.id)"""
     async with AsyncSessionLocal() as session:
-        c1, c2 = Conversation(tenant_id=tenant_id), Conversation(tenant_id=tenant_id)
+        c1 = Conversation(tenant_id=tenant_id, created_by=TEST_USER)
+        c2 = Conversation(tenant_id=tenant_id, created_by=TEST_USER)
         session.add_all([c1, c2])
         await session.flush()
         ids = (c1.id, c2.id)

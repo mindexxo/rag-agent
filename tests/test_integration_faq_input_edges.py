@@ -17,6 +17,7 @@ from schemas.kms import (
     FAQ_VARIANT_MAX,
     FAQ_VARIANTS_MAX,
 )
+from tests.tenant_client import client_for
 
 NOT_FOUND = {'detail': 'FAQ not found'}
 
@@ -124,7 +125,8 @@ async def test_빈_바디_수정은_변경자만_덮고_대기열에_남기지_�
         await client.post('/kms/faqs', json={'question': '환불?', 'answer': '7일'}, headers={'X-User-Id': 'agent-a'})
     ).json()['id']
     before = await _outbox_count(tenant_id)
-    res = await client.patch(f'/kms/faqs/{faq_id}', json={})
+    async with client_for(tenant_id, user=None) as anon:
+        res = await anon.patch(f'/kms/faqs/{faq_id}', json={})
     assert res.status_code == 200
     assert res.json()['updated_by'] is None and res.json()['created_by'] == 'agent-a'
     assert await _outbox_count(tenant_id) == before

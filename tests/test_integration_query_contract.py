@@ -16,6 +16,7 @@ from database import AsyncSessionLocal
 from rag.models import Message, TenantQuota
 from tests.conftest import register_faq, sse_done, sse_events
 from tests.polling import wait_inflight
+from tests.tenant_client import TEST_USER
 
 EVENTS = {'meta', 'delta', 'ping', 'error', 'done'}
 META_KEYS = {'conversation_id', 'assistant_message_id', 'cached', 'cache_kind', 'reason'}
@@ -174,7 +175,7 @@ def _lenient_client(tenant: str) -> httpx.AsyncClient:
     return httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
         base_url='http://testserver',
-        headers={'X-Tenant-Id': tenant},
+        headers={'X-Tenant-Id': tenant, 'X-User-Id': TEST_USER},
     )
 
 

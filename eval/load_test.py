@@ -39,13 +39,15 @@ def _pct(vals: list[float], q: float) -> float:
     return s[min(len(s) - 1, round(q * (len(s) - 1)))]
 
 
-async def _one_request(client: httpx.AsyncClient, base: str, tenant: str, query: str) -> dict:
-    """SSE 1건 — (상태, TTFT, 완료시간) 수집. 429·타임아웃·오류를 상태로 구분한다."""
+async def _one_request(client: httpx.AsyncClient, base: str, tenant: str, query: str, user: str) -> dict:
+    """SSE 1건 — (상태, TTFT, 완료시간) 수집. 429·타임아웃·오류를 상태로 구분한다.
+
+    요청마다 다른 사용자다 — 같은 사용자면 사용자별 동시 상한(기본 1)에 걸려 동시 N이 측정되지 않는다."""
     t0 = time.monotonic()
     ttft = None
     try:
         async with client.stream(
-            "POST", f"{base}/kms/query", headers={"X-Tenant-Id": tenant}, json={"query": query}
+            "POST", f"{base}/kms/query", headers={"X-Tenant-Id": tenant, "X-User-Id": user}, json={"query": query}
         ) as resp:
             if resp.status_code == 429:
                 return {"status": "429_limited", "ttft_ms": None, "total_ms": (time.monotonic() - t0) * 1000}
@@ -74,7 +76,9 @@ def _assign(mode: str, n: int, idx: int) -> str:
 async def _step(client: httpx.AsyncClient, base: str, mode: str, n: int, queries: list[str]) -> dict:
     """동시 N 요청을 한 번에 발사하고 지연 분포를 집계한다 (한 계단)."""
     t0 = time.monotonic()
-    results = await asyncio.gather(*(_one_request(client, base, _assign(mode, n, i), queries[i]) for i in range(n)))
+    results = await asyncio.gather(
+        *(_one_request(client, base, _assign(mode, n, i), queries[i], f"load-{i}") for i in range(n))
+    )
     wall = time.monotonic() - t0
     ok = [r for r in results if r["status"] == "ok"]
     limited = sum(1 for r in results if r["status"] == "429_limited")

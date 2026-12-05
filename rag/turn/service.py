@@ -129,7 +129,7 @@ class RagService:
         # 요청마다 인스턴스 생성 — tenant_id 격리와 last_* 값이 요청 간 섞이지 않는 근거
         self.tenant_id = tenant_id
         self.session = session
-        self.user_id = user_id  # 지표 씨앗 — user 메시지에 기록 (X-User-Id)
+        self.user_id = user_id  # 대화 주인·user 메시지 기록(X-User-Id). 생성·마무리만 하는 인스턴스는 None
         self._llm = shared_llm  # 공용 싱글톤 — 요청마다 HTTP 풀을 만들지 않게
         self._aux_llm = shared_aux_llm  # 분류·재작성·캐시 판정용 — 설정이 비면 _llm과 같은 객체
         # LLM 레벨 종료 사유(rag/llm/base.FinishReason) — streaming.py가 지표·스팬에 기록한다.
@@ -258,6 +258,8 @@ class RagService:
         커밋하지 않는다 — _open_turn의 commit이 대화와 첫 턴을 한 트랜잭션으로 확정한다.
         주입용과 신규분은 별개다: max_attachments가 주입만 제한하므로 주입용이 비어도 신규분은 있을 수 있다.
         """
+        if not self.user_id:
+            raise ValueError('대화를 여는 경로는 user_id가 필요하다 — 대화의 주인이다')
         conversation = await ensure_conversation(self.session, self.tenant_id, conversation_id, user_id=self.user_id)
 
         new_attachment_dicts = [Attachment(filename=a.filename, text=a.text) for a in (attachments or [])]

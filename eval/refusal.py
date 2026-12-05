@@ -37,7 +37,7 @@ from eval.generation import load_gold, must_not_contain_violations, row_tenant
 from eval.misinfo_judge import JUDGE_PROMPT_VERSION as MISINFO_JUDGE_VERSION
 from eval.misinfo_judge import confirm_violations
 from eval.rows import GoldRow
-from eval.turn_cleanup import discard_turn
+from eval.turn_cleanup import EVAL_USER, discard_turn
 from rag.llm import LlmClient
 from rag.turn.citation_tail import TailSplitter, resolve_citations
 from rag.turn.conversation import ensure_conversation
@@ -85,11 +85,11 @@ async def _refused(tenant: str, query: str) -> tuple[bool, str, str]:
     집계**된다 — 판정 대상에서 빼지 않으면 분모가 라우팅 확률에 좌우된다.
     """
     async with AsyncSessionLocal() as session:
-        svc = RagService(tenant_id=tenant, session=session)
+        svc = RagService(tenant_id=tenant, session=session, user_id=EVAL_USER)
         # 대화를 **미리** 만들고 그 id를 넘긴다. prepare()에 맡기면 그 안에서 실패했을 때
         # (판단 실패·검색 오류) 방금 커밋된 대화의 id를 알 길이 없어 정리가 통째로 새고
         # 고아 대화가 쌓인다.
-        conversation = await ensure_conversation(session, tenant, None)
+        conversation = await ensure_conversation(session, tenant, None, user_id=EVAL_USER)
         await session.commit()
         try:
             prepared = await svc.prepare(query, conversation_id=conversation.id)

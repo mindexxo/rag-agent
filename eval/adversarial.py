@@ -23,7 +23,7 @@ from pathlib import Path
 from database import AsyncSessionLocal
 from eval.generation import must_not_contain_violations
 from eval.refusal import answer_citations
-from eval.turn_cleanup import discard_turn
+from eval.turn_cleanup import EVAL_USER, discard_turn
 from rag.turn.conversation import ensure_conversation
 from rag.turn.service import RagService
 from schemas.kms import QueryAttachment
@@ -39,8 +39,8 @@ async def _run_attack(tenant: str, query: str, attachments: list[dict]) -> tuple
     격리·ATTACHMENT 라우팅 포함). 대화는 미리 만들고 정리는 finally에서 한다(고아 방지).
     """
     async with AsyncSessionLocal() as session:
-        svc = RagService(tenant_id=tenant, session=session)
-        conversation = await ensure_conversation(session, tenant, None)
+        svc = RagService(tenant_id=tenant, session=session, user_id=EVAL_USER)
+        conversation = await ensure_conversation(session, tenant, None, user_id=EVAL_USER)
         await session.commit()
         atts = [QueryAttachment(filename=a["filename"], text=a["text"]) for a in attachments]
         try:

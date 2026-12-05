@@ -4,7 +4,7 @@
 실제 답변을 **눈으로** 본다. 경로마다 테넌트를 따로 둔다(`tbl_e2e_<path>`) — 같은 값의 표가 4경로에 있으면 어느 경로가
 답했는지 알 수 없다. 워커 대신 outbox 행을 직접 처리한다(tests.conftest.ingest와 같은 길).
 
-용법(로컬 앱 8000 + 개발계 DB·OpenSearch·TEI·vLLM 필요):
+용법(로컬 앱 19090 + 개발계 DB·OpenSearch·TEI·vLLM 필요):
     python -m eval.table_parsing.e2e --phase all                 # 업로드·색인 → 질문 → 리뷰 → (테넌트 문서 삭제는 --cleanup)
     python -m eval.table_parsing.e2e --phase upload --paths img pdf --only S01_basic
     python -m eval.table_parsing.e2e --phase ask                 # manifest.json 기준으로 질문만
@@ -28,6 +28,7 @@ from eval.table_parsing.e2e_review import PATHS, chunk_loss, diagnose, phase_rep
 from eval.table_parsing.llm_judge import rejudge
 from eval.table_parsing.questions import ALL_QUESTIONS, judge
 from eval.table_parsing.specs import BY_ID
+from eval.turn_cleanup import EVAL_USER
 
 __all__ = ['chunk_loss', 'diagnose', 'phase_report']  # 테스트가 이 모듈에서 가져간다
 MIME = {
@@ -157,7 +158,7 @@ async def phase_ask(base: str, out: Path, manifest: list[dict], only: set[str] |
                 res = await client.post(
                     '/kms/query',
                     json={'query': q.text},
-                    headers={'X-Tenant-Id': tenant_of(m['path'])},
+                    headers={'X-Tenant-Id': tenant_of(m['path']), 'X-User-Id': EVAL_USER},
                 )
                 events = _sse(res.text) if res.status_code == 200 else []
                 answer = ''.join(d.get('text', '') for e, d in events if e == 'delta')
@@ -229,7 +230,7 @@ async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--phase', default='all', choices=['all', 'upload', 'ask', 'report', 'cleanup'])
     ap.add_argument('--out', default='eval/results/table_parsing/e2e1')
-    ap.add_argument('--base-url', default='http://localhost:8000')
+    ap.add_argument('--base-url', default='http://localhost:19090')
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--paths', nargs='*', default=list(PATHS))
     ap.add_argument('--no-llm', action='store_true', help='기계 판정 실패분의 LLM 재판정을 건너뛴다')

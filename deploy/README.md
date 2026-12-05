@@ -99,7 +99,7 @@ deploy/deploy-docker.sh prod <앱 서버2> 1.0.0                 # API
 deploy/deploy-docker.sh prod <워커 서버> 1.0.0 --worker-only   # 워커
 ```
 
-- 포트를 바꾸려면 `KMS_API_PORT=<포트>`를 함께 준다(기본 8000). customer-service의 `kms.base-url`도 같은 포트로 맞춘다.
+- 포트를 바꾸려면 `KMS_API_PORT=<포트>`를 함께 준다(기본 19090). customer-service의 `kms.base-url`도 같은 포트로 맞춘다.
 - 스크립트는 사전 준비(kms.env·NAS 폴더·네트워크)를 확인하고, 서버에 compose와 `.env`(이미지·포트)를 둔 뒤 띄운다.
   API는 healthy가 될 때까지 최대 120초, 워커는 20초 동안 재시작 없이 살아 있는지 확인한다.
 - 모드마다 반대쪽 컨테이너는 내린다(앱 서버의 워커, 워커 서버의 API) — 배치를 바꿀 때 옛 자리에 남지 않게.

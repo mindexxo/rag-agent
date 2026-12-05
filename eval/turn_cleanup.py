@@ -17,6 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag.models import Conversation, Message
 
+EVAL_USER = 'eval'  # eval이 만드는 대화의 주인 — 대화는 주인 없이 만들 수 없다
+
 
 async def discard_turn(session: AsyncSession, tenant_id: str, conversation_id: int) -> None:
     """이 eval 호출이 만든 대화와 그 메시지를 삭제하고 커밋한다.

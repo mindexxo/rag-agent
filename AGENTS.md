@@ -28,7 +28,7 @@ OpenSearch(청크 색인). 검색+생성만 하고 도구 호출은 하지 않�
 
 ## 실행
 
-- 서버: `uvicorn main:app --reload --port 8000`
+- 서버: `uvicorn main:app --reload --port 19090`
 - 워커(문서 업로드·정리 작업 시 필요): `arq rag.worker.WorkerSettings`
 - OpenSearch(검색 저장소 — 청크는 여기에만 있다 #139): `.env.dev` 기본은 개발계(worker20) 인덱스. 로컬 컨테이너를
   쓰려면 `docker compose -f docker-compose.opensearch.yml up -d` 후 `.env`에서 `OPENSEARCH_URL` 오버라이드.

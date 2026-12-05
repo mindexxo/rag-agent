@@ -11,8 +11,12 @@ def get_tenant_id(x_tenant_id: str = Header(..., min_length=1, pattern=r'\S')) -
 
 
 def get_user_id(x_user_id: str | None = Header(None, pattern=r'\S')) -> str | None:
-    """X-User-Id (선택). 있으면 사용자별 동시 제한·대화 소유 판정에 쓰고, 없으면 테넌트 제한만.
-    보냈는데 공백뿐이면 422 — 폴백 사용자로 조용히 합쳐지지 않게."""
+    """X-User-Id (선택) — 문서·FAQ의 등록자 기록용. 없으면 등록자 NULL. 보냈는데 공백뿐이면 422."""
+    return x_user_id
+
+
+def require_user_id(x_user_id: str = Header(..., min_length=1, pattern=r'\S')) -> str:
+    """X-User-Id 필수 — 대화·질의. 대화의 주인이라, 없거나 공백뿐이면 422다(공용 사용자로 합치면 서로의 대화가 보인다)."""
     return x_user_id
 
 

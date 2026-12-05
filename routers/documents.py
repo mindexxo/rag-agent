@@ -172,9 +172,7 @@ async def upload_document(
     #   N      → 현재 버전이 N이어야 함 (대체하려는 경우)
     expect_version: int | None = Form(None),
     tenant_id: str = Depends(get_tenant_id),
-    # 등록자. 헤더 미전송이면 None → uploaded_by=NULL로 남긴다.
-    # conversation의 DEFAULT_USER('test-user') 폴백을 여기선 쓰지 않는다 —
-    # 대화 스코핑 키와 달리 이 값은 문서 관리 화면의 '등록자' 컬럼에 그대로 뜬다.
+    # 등록자. 헤더 미전송이면 None → uploaded_by=NULL로 남긴다(대화와 달리 필수가 아니다 — 남의 데이터가 섞이지 않는다).
     user_id: str | None = Depends(get_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> DocumentUploadResponse | JSONResponse:

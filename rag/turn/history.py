@@ -17,7 +17,7 @@ from schemas.conversations import MessageFeedbackUpdate
 
 class Owner(NamedTuple):
     tenant_id: str
-    user_id: str | None  # None은 DEFAULT_USER로 본다(owned_filter)
+    user_id: str
 
 
 class ConversationPage(NamedTuple):

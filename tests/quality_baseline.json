@@ -37,7 +37,7 @@
   "eval/generation.py::<module>": 388,
   "eval/table_parsing/questions.py::<module>": 481,
   "rag/turn/prompt_texts.py::<module>": 402,
-  "rag/turn/service.py::<module>": 359,
+  "rag/turn/service.py::<module>": 361,
   "routers/stats.py::stats_summary": 78,
   "tests/test_assign_folders.py::test_apply는_PG와_엔진_메타를_같은_커밋의_META_행으로_맞춘다": 56,
   "tests/test_table_parsing_harness.py::TestLlmJudge.test_재판정은_기계_실패분만_묻고_결과를_행에_쓴다": 51

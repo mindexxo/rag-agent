@@ -31,7 +31,7 @@ from pathlib import Path
 from database import AsyncSessionLocal
 from eval.generation import citation_match, contains_point
 from eval.refusal import answer_citations
-from eval.turn_cleanup import discard_turn
+from eval.turn_cleanup import EVAL_USER, discard_turn
 from rag.models import Message
 from rag.turn.conversation import ensure_conversation
 from rag.turn.prepared import PreparedRag
@@ -98,7 +98,7 @@ async def _run_turn(tenant_id: str, conversation_id: int, turn: dict) -> dict:
     """실행 턴 — prepare→generate→finalize를 태우고 관측값을 수집 (턴마다 새 세션)."""
     t0 = time.monotonic()
     async with AsyncSessionLocal() as session:
-        svc = RagService(tenant_id=tenant_id, session=session)
+        svc = RagService(tenant_id=tenant_id, session=session, user_id=EVAL_USER)
         try:
             prepared = await svc.prepare(
                 turn["say"], conversation_id=conversation_id, attachments=_to_attachments(turn.get("attach"))
@@ -177,7 +177,7 @@ async def run_scenario(sc: dict) -> dict:
     tenant = sc["tenant"]
     async with AsyncSessionLocal() as session:
         # 턴 0 전에 대화를 미리 만들어 정리할 id를 확보 — prepare() 안에서 실패하면 대화 id를 몰라 정리가 샌다
-        conversation = await ensure_conversation(session, tenant, None)
+        conversation = await ensure_conversation(session, tenant, None, user_id=EVAL_USER)
         await session.commit()
         conv_id = conversation.id
 

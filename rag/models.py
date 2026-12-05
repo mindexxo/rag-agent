@@ -183,7 +183,7 @@ class Conversation(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     tenant_id: Mapped[str]
     title: Mapped[str | None]
-    created_by: Mapped[str | None]  # 미전송 시 'test-user'
+    created_by: Mapped[str]  # 대화 주인(X-User-Id)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_used_at: Mapped[datetime] = mapped_column(server_default=func.now())  # 목록 정렬용
     deleted_at: Mapped[datetime | None]  # 소프트 삭제 — NULL=활성. 전 조회 경로가 IS NULL로 거른다

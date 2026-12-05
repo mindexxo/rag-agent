@@ -11,6 +11,7 @@ from sqlalchemy import text
 from database import AsyncSessionLocal
 from rag.models import Conversation, Message
 from schemas.common import KST
+from tests.tenant_client import TEST_USER
 
 
 async def _turn(
@@ -23,7 +24,7 @@ async def _turn(
     created_at: object | None = None,
 ) -> None:
     async with AsyncSessionLocal() as s:
-        conv = Conversation(tenant_id=tenant, created_by='test-user')
+        conv = Conversation(tenant_id=tenant, created_by=TEST_USER)
         s.add(conv)
         await s.flush()
         u = Message(tenant_id=tenant, conversation_id=conv.id, role='user', content=question)

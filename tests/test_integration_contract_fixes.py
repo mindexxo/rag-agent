@@ -76,7 +76,7 @@ async def test_삭제된_문서는_단건_조회도_404(client, tenant_id, fake_
 
 @pytest.mark.asyncio
 async def test_대화_목록은_last_used_at_동점이면_id_역순으로_페이지가_겹치지_않는다(
-    client, tenant_id, fake_llm, pass_gate
+    client, tenant_id, fake_llm, pass_gate, relaxed_quota
 ):
     """CNV-13 — 2차 정렬 키가 없으면 동점 행의 순서가 페이지마다 달라질 수 있다."""
     await register_faq(client)

@@ -26,7 +26,7 @@ from rag.turn.conversation import ConversationNotFound
 from rag.turn.llm_schemas import LlmJudgmentFailed
 from rag.turn.prepared import PreparedRag
 from rag.turn.service import RagService
-from routers.deps import get_tenant_id, get_user_id
+from routers.deps import get_tenant_id, require_user_id
 from schemas.kms import KmsQueryRequest
 
 router = APIRouter(prefix='/kms')
@@ -64,7 +64,7 @@ async def _prepare_turn(service: RagService, request: KmsQueryRequest, turn: ote
 
 async def concurrency_guard(
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> AsyncIterator[Lease]:
     """테넌트별 동시 in-flight 상한. 초과 시 429. 획득한 Lease를 핸들러에 넘긴다.
@@ -91,7 +91,7 @@ async def concurrency_guard(
 async def query(
     request: KmsQueryRequest,
     tenant_id: str = Depends(get_tenant_id),
-    user_id: str | None = Depends(get_user_id),
+    user_id: str = Depends(require_user_id),
     session: AsyncSession = Depends(get_session),
     lease: Lease = Depends(concurrency_guard),
 ) -> StreamingResponse:

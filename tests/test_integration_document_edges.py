@@ -4,6 +4,7 @@ HTTP로만 확인하고, 상태는 DB·대기열 행으로 본다. 색인은 워
 """
 
 import io
+import time
 
 import httpx
 import pytest
@@ -16,7 +17,7 @@ from rag import ingestion
 from rag.models import Document, SearchIndexOutbox
 from rag.turn import cache
 from schemas.kms import DOC_LIST_MAX_LIMIT
-from tests.conftest import ingest
+from tests.conftest import indexed_chunk_texts, ingest
 from tests.helpers_documents import MD, XLSX_TABLE, doc_data, get_doc, list_docs, make_folder, upload
 from tests.helpers_xlsx import XLSX_MIME
 
@@ -281,3 +282,18 @@ async def test_이미지_비중이_크면_ready이면서_경고_사유가_붙는
     assert row.status_reason.startswith('이미지가 쪽 면적의 62%를 차지합니다.')
     listed = (await list_docs(client))['items'][0]
     assert listed['status'] == 'ready' and listed['status_reason'] == row.status_reason
+
+
+@pytest.mark.asyncio
+async def test_줄바꿈_공백_없는_txt도_색인이_한_회차_안에_끝나_ready가_된다(
+    client, tenant_id, fake_queue, blob_tmp, fake_embed
+):
+    """공백 없는 덩어리 하나가 토큰 세기를 제곱으로 늘려 워커가 멈추던 입력."""
+    run = '가' * 200_000
+    doc_id = (await upload(client, '줄바꿈없음.txt', run.encode('utf-8'), mime='text/plain'))['document_id']
+    started = time.perf_counter()
+    assert await ingest(doc_id) == {'done': 1, 'failed': 0}
+    assert time.perf_counter() - started < 30
+    assert (await get_doc(doc_id)).status == 'ready'
+    texts = await indexed_chunk_texts(doc_id)
+    assert len(texts) > 1 and all(set(t) == {'가'} for t in texts)
